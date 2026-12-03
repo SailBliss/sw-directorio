@@ -10,3 +10,4 @@ createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><
 
 import './styles-public.css';
 import './styles-pages.css';
+import './styles-forms.css';

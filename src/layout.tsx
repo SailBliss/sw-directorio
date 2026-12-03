@@ -40,7 +40,7 @@ export function Overlay({ title, sheet, onClose, header, children }: {
       if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) onClose();
     }}>
     <div className="overlay-inner">
-      {header ?? <div className="overlay-title"><h2>{title}</h2><button className="icon-button" aria-label="Cerrar" onClick={onClose}><Icon type="close" /></button></div>}
+      {header ?? <div className="overlay-title"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Cerrar" onClick={onClose}><Icon type="close" /></button></div>}
       {children}
     </div>
   </dialog>;

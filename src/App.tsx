@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import type { Brand } from '../shared/model';
 import { listBrands } from './api';
+import { Application } from './Application';
+import { Completion } from './Completion';
+import { Confirmation } from './FormLayout';
 import { BrandPage } from './BrandProfile';
 import { Directory } from './Directory';
 import { Home, LegalPage, NotFound, PlansPage } from './PublicPages';
@@ -31,6 +34,10 @@ export function App() {
     <Route path="/directorio" element={<Directory catalog={catalog} />} />
     <Route path="/directorio/:slug" element={<BrandPage catalog={catalog} />} />
     <Route path="/planes" element={<PlansPage catalog={catalog} />} />
+    <Route path="/postular" element={<Application />} />
+    <Route path="/postular/confirmacion" element={<Confirmation kind="application" />} />
+    <Route path="/completar" element={<Completion />} />
+    <Route path="/completar/confirmacion" element={<Confirmation kind="completion" />} />
     <Route path="/privacidad" element={<LegalPage privacy />} />
     <Route path="/terminos" element={<LegalPage />} />
     <Route path="*" element={<NotFound brands={brands} />} />
