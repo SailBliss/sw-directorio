@@ -97,4 +97,3 @@ export const categoriesOf = (brands: { categories: Category[] }[]) => [...new Ma
   brand.categories.map(category => [category.id, category] as const))).values()]
   .sort((a, b) => a.label.localeCompare(b.label, 'es-CO'));
 export const coverOf = (brand: BrandContent) => brand.gallery.find(image => image.id === brand.coverImageId)?.path;
-

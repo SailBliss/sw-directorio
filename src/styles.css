@@ -31,4 +31,3 @@ h3 { font-size: 20px; }
 @media(min-width:768px) { :root { --margin: 32px; } }
 @media(min-width:1024px) { :root { --margin: 48px; } }
 @media(min-width:1280px) { :root { --margin: 64px; } }
-
