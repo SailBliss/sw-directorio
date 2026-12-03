@@ -12,6 +12,7 @@ import { api, ApiError, supabaseConfig } from './api';
 import { BrandProfileContent } from './BrandProfile';
 import { FormError, FormHeading } from './FormLayout';
 import { Header } from './layout';
+import { ReviewBrandEditor, ReviewPersonEditor } from './ReviewEditor';
 
 const supabase = supabaseConfig ? createClient(supabaseConfig.url, supabaseConfig.key, {
   auth: { detectSessionInUrl: false, storage: window.sessionStorage },
@@ -59,11 +60,14 @@ function ReviewQueue({ jwt }: { jwt: string }) {
   const queryStatus = params.get('estado') as Status;
   const status = statuses.includes(queryStatus) ? queryStatus : 'pending';
   const selected = params.get('marca');
+  const selection = useRef(selected);
+  selection.current = selected;
   const [list, setList] = useState<ReviewItem[]>();
   const [detail, setDetail] = useState<ReviewDetail>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const [token, setToken] = useState('');
+  const [notice, setNotice] = useState('');
   useEffect(() => {
     let active = true;
     setList(undefined); setError('');
@@ -81,9 +85,11 @@ function ReviewQueue({ jwt }: { jwt: string }) {
       .then(row => { if (active) setDetail(row); }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [jwt, selected, reload]);
-  function changeTab(value: Status) { setParams({ estado: value }); setToken(''); }
-  function choose(item: ReviewItem) { setParams({ estado: status, marca: item.id }); setToken(''); }
+  function changeTab(value: Status) { setParams({ estado: value }); setToken(''); setNotice(''); }
+  function choose(item: ReviewItem) { setParams({ estado: status, marca: item.id }); setToken(''); setNotice(''); }
   function updated(row: ReviewDetail, newToken = '') {
+    setList(items => items?.map(item => item.id === row.id ? { ...item, name: row.name, plan: row.plan } : item));
+    if (selection.current !== row.id) return;
     setDetail(row); setToken(newToken);
     if (row.status !== status) setParams({ estado: row.status, marca: row.id }, { replace: true });
   }
@@ -97,18 +103,25 @@ function ReviewQueue({ jwt }: { jwt: string }) {
     {list && !error && <div className="revision-columns"><section className="revision-list" aria-label="Marcas">
       {!list.length ? <p>No hay fichas en este estado.</p> : list.map(row =>
         <button key={row.id} aria-pressed={selected === row.id} onClick={() => choose(row)}><strong>{row.name}</strong><small>{plans[row.plan].name}</small></button>)}</section>
-      {selected && (detail?.id === selected ? <ReviewCard key={detail.id + ':' + detail.revision} row={detail} jwt={jwt} token={token}
-        updated={updated} reload={() => setReload(n => n + 1)} /> : <p role="status">Cargando ficha…</p>)}
+      {selected && (detail?.id === selected ? <div className="revision-detail">
+        <p role="status" hidden={!notice}>{notice}</p>
+        <ReviewCard key={detail.id + ':' + detail.revision} row={detail} jwt={jwt} token={token}
+          updated={updated} edited={(row, message) => {
+            updated(row, token);
+            if (selection.current === row.id) setNotice(message);
+          }} reload={() => setReload(n => n + 1)} />
+      </div> : <p role="status">Cargando ficha…</p>)}
     </div>}
   </main></>;
 }
-function ReviewCard({ row, jwt, token, updated, reload }: {
-  row: ReviewDetail; jwt: string; token: string; updated: (row: ReviewDetail, token?: string) => void; reload: () => void;
+function ReviewCard({ row, jwt, token, updated, edited, reload }: {
+  row: ReviewDetail; jwt: string; token: string; updated: (row: ReviewDetail, token?: string) => void;
+  edited: (row: ReviewDetail, message: string) => void; reload: () => void;
 }) {
   const { person, draft } = row;
   const [verified, setVerified] = useState<boolean | null>(person.verifiedMember);
   const [matches, setMatch] = useState('');
-  const [video, setVideo] = useState(row.videoUrl ?? '');
+  const [editor, setEditor] = useState<'brand' | 'person' | null>(null);
   const [receipt, setReceipt] = useState('');
   const [transferChecked, setTransfer] = useState(false);
   const [categories, setCategories] = useState(draft.categoryProposals);
@@ -136,10 +149,21 @@ function ReviewCard({ row, jwt, token, updated, reload }: {
     finally { lock.current = false; setBusy(false); }
   }
   function confirmAction(name: string, question: string) { if (window.confirm(question)) void action(name); }
+  if (editor) {
+    const Editor = editor === 'brand' ? ReviewBrandEditor : ReviewPersonEditor;
+    return <article className="revision-card"><h2>{row.name}</h2><Editor row={row} jwt={jwt} onCancel={() => setEditor(null)}
+      onSave={saved => {
+        setEditor(null);
+        edited(saved, editor === 'brand' ? 'Ficha guardada.' : 'Datos de la responsable guardados.');
+      }} /></article>;
+  }
   return <article className="revision-card">
     <h2>{row.name}</h2><p>{plans[row.plan].name} · {statusLabels[row.status]}</p>
+    <button className="button outline" disabled={busy} onClick={() => setEditor('brand')}>Editar ficha</button>
     <div className="edit-box">
       <h3>Postulación</h3><p><strong>{person.fullName}</strong> · {person.phone}</p>
+      {person.email && <p>{person.email}</p>}
+      <button className="text-button" disabled={busy} onClick={() => setEditor('person')}>Editar responsable</button>
       <p>Membresía declarada: {person.declaredMember ? 'Sí' : 'No'}</p>
       <p>Membresía verificada: {person.verifiedMember === null ? 'Pendiente' : person.verifiedMember ? 'Sí' : 'No'}</p>
       {person.facebookUrl && <a href={person.facebookUrl} target="_blank" rel="noreferrer">Perfil de Facebook ↗</a>}
@@ -168,10 +192,6 @@ function ReviewCard({ row, jwt, token, updated, reload }: {
         }}>Copiar enlace</button>
         <a href={'https://wa.me/' + person.phone.slice(1)} target="_blank" rel="noreferrer">Abrir WhatsApp ↗</a></>}
       <button className="button outline" disabled={busy} onClick={() => confirmAction('regenerate', '¿Generar otro enlace y revocar el anterior?')}>Regenerar enlace</button>
-    </div>}
-    {(row.status === 'submitted' || row.status === 'published') && <div className="edit-box">
-      <h3>Video de Instagram</h3><label className="field">URL de publicación o reel<input type="url" maxLength={2048} value={video} onChange={e => setVideo(e.target.value)} /></label>
-      <button className="button outline" disabled={busy || video === (row.videoUrl ?? '')} onClick={() => void action('video', { url: video })}>Guardar video</button>
     </div>}
     {row.status === 'submitted' && <div className="edit-box"><h3>Normalizar ficha</h3>
       {draft.categoryProposals.map((proposal, index) => <label className="field" key={index}>{proposal}

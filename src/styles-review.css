@@ -5,6 +5,11 @@
 .revision .chips button[aria-pressed=true], .revision-list button[aria-pressed=true] { border-color: var(--wine); background: var(--pink); }
 .revision-list { display: grid; align-content: start; gap: 6px; }
 .revision-list button { text-align: start; display: grid; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.revision-detail, .review-editor { min-width: 0; }
+.review-editor { display: grid; gap: 12px; }
+.review-editor > details > :not(summary) { margin-block: 12px; }
+.review-editor .gallery-edit { grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); }
+.review-editor .photo-actions button { min-width: 44px; text-align: center; }
 .revision-card { min-width: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
 .revision-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .revision-actions .button { flex: 1 1 160px; }

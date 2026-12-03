@@ -141,7 +141,7 @@ export function usefulInfo(value: unknown): UsefulInfo[] {
 }
 export const draftSteps = ['plan', 'brand', 'images', 'offerings', 'story', 'contacts'] as const;
 export type DraftStep = typeof draftSteps[number];
-export function draftPatch(step: DraftStep, form: unknown, current: Draft, canonical: Category[]): Partial<Draft> {
+export function draftPatch(step: DraftStep, form: unknown, current: Draft, canonical: Category[], allowIncomplete = false): Partial<Draft> {
   const input = record(form);
   switch (step) {
     case 'plan': return { plan: checkedPlan(input.plan) };
@@ -149,10 +149,11 @@ export function draftPatch(step: DraftStep, form: unknown, current: Draft, canon
       const selected = categories(input.categories, canonical);
       const categoryProposals = array(input.categoryProposals, 10).map(value => string(value, 80, 'La categoría propuesta'));
       unique(categoryProposals.map(normalize), 'propuestas de categoría');
-      requireValue(selected.length + categoryProposals.length > 0, 'Selecciona o propone al menos una categoría.');
-      requireValue(typeof input.priceRange === 'number' && Number.isInteger(input.priceRange) && input.priceRange >= 1 && input.priceRange <= 5, 'Selecciona un rango de precios.');
+      requireValue(allowIncomplete || selected.length + categoryProposals.length > 0, 'Selecciona o propone al menos una categoría.');
+      requireValue((allowIncomplete && input.priceRange === null) ||
+        (typeof input.priceRange === 'number' && Number.isInteger(input.priceRange) && input.priceRange >= 1 && input.priceRange <= 5), 'Selecciona un rango de precios.');
       return { name: string(input.name, 120, 'El nombre de la marca'), categories: selected, categoryProposals,
-        priceRange: input.priceRange, description: string(input.description, 400, 'La descripción') };
+        priceRange: input.priceRange, description: string(input.description, 400, 'La descripción', allowIncomplete) };
     }
     case 'images': {
       const gallery = array(input.gallery, 10).map(item => {
@@ -166,27 +167,31 @@ export function draftPatch(step: DraftStep, form: unknown, current: Draft, canon
     }
     case 'offerings': {
       const rows = array(input.offerings, 3);
-      requireValue(rows.length === 0 || rows.length === 3, 'Completa tres destacados o salta esta sección.');
+      requireValue(allowIncomplete || rows.length === 0 || rows.length === 3, 'Completa tres destacados o salta esta sección.');
       const validPaths = new Set([...current.offerings.map(o => o.imagePath), ...current.gallery.map(i => i.path)]);
       return { offerings: rows.map(item => {
         const value = record(item);
-        requireValue(typeof value.imagePath === 'string' && value.imagePath && validPaths.has(value.imagePath), 'Agrega una imagen a cada destacado.');
-        return { name: string(value.name, 120, 'El nombre del destacado'), imagePath: value.imagePath };
+        const path = value.imagePath;
+        requireValue(typeof path === 'string' && (path ? validPaths.has(path) : allowIncomplete), 'Agrega una imagen a cada destacado.');
+        const name = string(value.name, 120, 'El nombre del destacado', allowIncomplete);
+        const description = current.offerings.find(offer => offer.imagePath === path && offer.name === name)?.description;
+        return { name, imagePath: path, ...(description && { description }) };
       }) };
     }
     case 'story': {
       const modality = input.modality;
-      requireValue(modality === 'physical' || modality === 'virtual' || modality === 'both', 'Selecciona una modalidad de atención.');
+      requireValue((allowIncomplete && modality === null) || modality === 'physical' || modality === 'virtual' || modality === 'both', 'Selecciona una modalidad de atención.');
       const selected = locations(input.locations);
       const proposals = locationProposals(input.locationProposals);
-      requireValue(modality === 'virtual' || selected.length + proposals.length > 0, 'Agrega una ubicación para atención presencial.');
-      return { story: string(input.story, 1000, 'La historia', true), modality: modality as Modality, locations: selected,
+      requireValue(allowIncomplete || modality === 'virtual' || selected.length + proposals.length > 0, 'Agrega una ubicación para atención presencial.');
+      return { story: string(input.story, 1000, 'La historia', true), modality: modality as Modality | null, locations: selected,
         locationProposals: proposals, usefulInfo: usefulInfo(input.usefulInfo) };
     }
     case 'contacts': {
       const selected = contacts(input.contacts);
-      requireValue(selected.length && selected.some(c => c.id === input.primaryContactId), 'Agrega un contacto válido y elige el canal principal.');
-      return { contacts: selected, primaryContactId: input.primaryContactId as string };
+      requireValue((allowIncomplete && !selected.length && input.primaryContactId === null) ||
+        selected.some(c => c.id === input.primaryContactId), 'Agrega un contacto válido y elige el canal principal.');
+      return { contacts: selected, primaryContactId: input.primaryContactId as string | null };
     }
   }
 }

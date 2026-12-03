@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cities, hourModes, usefulFlags, usefulLabels, zones } from '../supabase/functions/_shared/catalog';
-import { contactLabels, days, modalities } from '../supabase/functions/_shared/model';
+import { contactLabels, days, modalities, slugify } from '../supabase/functions/_shared/model';
 import type { BusinessHours, Category, Contact, Draft, Location, LocationProposal, UsefulInfo } from '../supabase/functions/_shared/model';
 import { Overlay } from './layout';
 import { FormHeading } from './FormLayout';
@@ -23,29 +23,40 @@ function Chooser({ title, options, onChoose, onClose }: {
   </Overlay>;
 }
 type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
-export function BrandFields({ draft, update, catalog }: Props & { catalog: Category[] }) {
+export function BrandFields({ draft, update, catalog, admin = false, allowIncomplete = false }: Props & {
+  catalog: Category[]; admin?: boolean; allowIncomplete?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [proposal, setProposal] = useState('');
+  const proposalId = slugify(proposal.trim());
+  const options = admin ? [...catalog, ...draft.categories.filter(category => !catalog.some(c => c.id === category.id))] : catalog;
   return <>
-    <FormHeading title="Tu marca">Cuéntanos la información principal que nos ayudará a mostrar tu marca en el directorio.</FormHeading>
+    {!admin && <FormHeading title="Tu marca">Cuéntanos la información principal que nos ayudará a mostrar tu marca en el directorio.</FormHeading>}
     <label className="field">Nombre de la marca <span>*</span><input required placeholder="Escribe el nombre de tu marca" maxLength={120} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
     <fieldset><legend>Categoría(s) *</legend>
       <button type="button" className="selector-control" onClick={() => setOpen(true)}>{draft.categories.length ? draft.categories.map(c => c.label).join(', ') : 'Selecciona una o más categorías'} <span>⌄</span></button>
       {draft.categoryProposals.length > 0 && <div className="chips">{draft.categoryProposals.map(name =>
         <button type="button" key={name} onClick={() => update({ categoryProposals: draft.categoryProposals.filter(c => c !== name) })}>{name} ×</button>)}</div>}
       {open && <Overlay title="Categorías" sheet onClose={() => setOpen(false)}>
-        <div className="form-options">{catalog.map(c => <label className="check-field" key={c.id}>
-          <input type="checkbox" checked={draft.categories.some(x => c.id === x.id)} onChange={e => update({
+        <div className="form-options">{options.map(c => <label className="check-field" key={c.id}>
+          <input type="checkbox" checked={draft.categories.some(x => c.id === x.id)}
+            disabled={admin && draft.categories.length >= 10 && !draft.categories.some(x => c.id === x.id)} onChange={e => update({
             categories: e.target.checked ? [...draft.categories, c] : draft.categories.filter(x => x.id !== c.id),
           })} />{c.label}</label>)}</div>
-        <input type="search" aria-label="Proponer categoría" placeholder="Proponer otra categoría" maxLength={80} value={proposal} onChange={e => setProposal(e.target.value)} />
-        <button type="button" className="button light" disabled={!proposal.trim() || draft.categoryProposals.includes(proposal.trim())}
-          onClick={() => { update({ categoryProposals: [...draft.categoryProposals, proposal.trim()] }); setProposal(''); }}>Agregar propuesta</button>
+        <input type="search" aria-label={admin ? 'Nueva categoría' : 'Proponer categoría'} placeholder={admin ? 'Nombre de la categoría' : 'Proponer otra categoría'} maxLength={80} value={proposal} onChange={e => setProposal(e.target.value)} />
+        <button type="button" className="button light" disabled={admin ? !proposalId || draft.categories.length >= 10 ||
+          draft.categories.some(c => c.id === proposalId) : !proposal.trim() || draft.categoryProposals.includes(proposal.trim())}
+          onClick={() => {
+            if (admin) update({ categories: [...draft.categories, options.find(c => c.id === proposalId) ?? { id: proposalId, label: proposal.trim() }] });
+            else update({ categoryProposals: [...draft.categoryProposals, proposal.trim()] });
+            setProposal('');
+          }}>{admin ? 'Agregar categoría' : 'Agregar propuesta'}</button>
         <button type="button" className="text-button" onClick={() => setOpen(false)}>Listo</button>
       </Overlay>}
     </fieldset>
     <Segmented label="Rango de precios *" value={draft.priceRange} options={[1, 2, 3, 4, 5].map(n => [n, '$'.repeat(n)])} onChange={priceRange => update({ priceRange })} />
-    <label className="field">Descripción breve <span>*</span><textarea required maxLength={400}
+    {allowIncomplete && draft.priceRange !== null && <button type="button" className="text-button" onClick={() => update({ priceRange: null })}>Quitar rango de precios</button>}
+    <label className="field">Descripción breve {!allowIncomplete && <span>*</span>}<textarea required={!allowIncomplete} maxLength={400}
       placeholder="Cuéntanos en pocas líneas qué ofrece tu marca, su propuesta, valor o estilo." value={draft.description} onChange={e => update({ description: e.target.value })} />
       <small className="counter">{draft.description.length} / 400</small></label>
   </>;
@@ -121,7 +132,7 @@ function UsefulFields({ info, onChange }: { info: UsefulInfo[]; onChange: (info:
     <button type="button" className="button outline" disabled={!type} onClick={add}>Agregar</button>
   </div></details>;
 }
-export function StoryFields({ draft, update }: Props) {
+export function StoryFields({ draft, update, allowIncomplete = false }: Props & { allowIncomplete?: boolean }) {
   const [edit, setEdit] = useState<{ index: number; proposed: boolean } | null>(null);
   function saveLocation(value: Location | LocationProposal) {
     const locations = [...draft.locations];
@@ -138,6 +149,7 @@ export function StoryFields({ draft, update }: Props) {
       value={draft.story} onChange={e => update({ story: e.target.value })} /><small className="counter">{draft.story.length} / 1000</small></label>
     <FormHeading title="¿Cómo te encuentran?">Agrega los detalles que tus clientes deben conocer antes de contactarte.</FormHeading>
     <Segmented label="Modalidad de atención *" options={Object.entries(modalities) as [keyof typeof modalities, string][]} value={draft.modality} onChange={modality => update({ modality })} />
+    {allowIncomplete && draft.modality && <button type="button" className="text-button" onClick={() => update({ modality: null })}>Quitar modalidad</button>}
     <div className="locations-list">
       {[...draft.locations.map((loc, index) => ({ label: [cities[loc.cityId], loc.zoneId && zones[loc.cityId]?.[loc.zoneId]].filter(Boolean).join(', '), index, proposed: false })),
         ...draft.locationProposals.map((loc, index) => ({ label: [loc.city, loc.zone].filter(Boolean).join(', ') + ' (propuesta)', index, proposed: true }))].map(item =>

@@ -1,7 +1,7 @@
 import { amount, slugify } from '../_shared/model.ts';
 import { application, array, draftPatch, draftSteps, complete, InputError, mediaPaths, record, requireValue, string, unique, uuid } from '../_shared/validation.ts';
 import type { DraftStep } from '../_shared/validation.ts';
-import { adminAction } from './review.ts';
+import { adminAction, uploadEditMedia } from './review.ts';
 import { readFile } from './files.ts';
 import { categoriesFor, cleanupRemoved, db, documents, draft, draftColumns, draftSession, env, Failure,
   getPerson, mediaBucket, paymentEnabled, publicBrands, verifyMedia, writeBrand } from './store.ts';
@@ -82,11 +82,13 @@ async function tokenRow(token: unknown, allowSubmitted = false) {
 function sameRevision(revision: unknown, row: BrandRow) {
   if (revision !== row.updated_at) throw new Failure(409, 'La ficha cambió. Vuelve a intentar con la versión actual.');
 }
-async function upload(request: Request) {
+async function uploadForm(request: Request) {
   const type = request.headers.get('content-type') ?? '';
   if (!type.startsWith('multipart/form-data;')) throw new Failure(400, 'Selecciona un archivo para subir.');
-  const data = await new Response(await readBody(request, 10 * 1024 * 1024 + 64 * 1024), { headers: { 'Content-Type': type } })
+  return new Response(await readBody(request, 10 * 1024 * 1024 + 64 * 1024), { headers: { 'Content-Type': type } })
     .formData().catch(() => { throw new Failure(400, 'No se pudo leer el archivo.'); });
+}
+async function upload(data: FormData) {
   const row = await tokenRow(data.get('token'));
   const kind = data.get('kind');
   requireValue(kind === 'logo' || kind === 'gallery' || kind === 'offering' || kind === 'receipt', 'Tipo de carga no disponible.');
@@ -194,8 +196,9 @@ Deno.serve(async request => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST') throw new Failure(405, 'Método no disponible.');
     const action = new URL(request.url).searchParams.get('action') ?? '';
-    if (action === 'upload') return respond(await upload(request));
+    if (action === 'upload') return respond(await upload(await uploadForm(request)));
     if (action.startsWith('admin-')) await requireAdmin(request);
+    if (action === 'admin-edit-media') return respond(await uploadEditMedia(await uploadForm(request)));
     const body = await jsonBody(request);
     switch (action) {
       case 'list': return respond(await publicBrands());

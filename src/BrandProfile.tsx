@@ -42,7 +42,7 @@ export function BrandProfileContent({ brand, media, video, preview = false }: {
     {brand.offerings.length > 0 && <section className="profile-section"><h2>Descubre lo que hacemos</h2>
       <div className="offerings">{brand.offerings.map((offering, i) => <figure key={i}>
         {media[offering.imagePath] && <img src={media[offering.imagePath]} alt="" loading="lazy" />}
-        <figcaption>{offering.name}</figcaption>
+        <figcaption>{offering.name}{offering.description && <p>{offering.description}</p>}</figcaption>
       </figure>)}</div></section>}
     {video && !preview && <section className="profile-section"><h2>Conoce la marca en video</h2>
       {embed ? <iframe src={video + 'embed/'} title={'Video de ' + brand.name} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" referrerPolicy="no-referrer" />

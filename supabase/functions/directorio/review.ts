@@ -1,8 +1,9 @@
-import { categoriesOf, slugify, statuses, videoUrl } from '../_shared/model.ts';
+import { amount, categoriesOf, phone, slugify, statuses, videoUrl } from '../_shared/model.ts';
 import type { Draft, Status } from '../_shared/model.ts';
 import type { ReviewDetail } from '../_shared/review.ts';
-import { array, complete, locations, mediaPaths, record, requireValue, string, uuid } from '../_shared/validation.ts';
-import { categoriesFor, db, deletionEnabled, documents, draft, draftColumns, Failure, findPeople, getBrandRow,
+import { array, checkedPlan, complete, draftPatch, InputError, locations, mediaPaths, record, requireValue, string, unique, uuid, website } from '../_shared/validation.ts';
+import { readFile } from './files.ts';
+import { categoriesFor, cleanupRemoved, db, deletionEnabled, documents, draft, draftColumns, Failure, findPeople, getBrandRow,
   getPerson, issueFields, mediaBucket, publishedCategories, reviewItem, signedUrl, signMedia, verifyMedia, writeBrand } from './store.ts';
 import type { BrandRow } from './store.ts';
 
@@ -19,10 +20,131 @@ async function detail(row: BrandRow): Promise<ReviewDetail> {
   return { ...reviewItem(row), revision: row.updated_at, person: owner, matches, draft: form, media, categories, slug: row.slug,
     referenceUrl: row.reference_url, initialDescription: row.initial_description, amountCop: row.amount_cop,
     paymentVerifiedAt: row.payment_verified_at, receipt: Boolean(row.payment_receipt_path), canDeleteReceipt: deletionEnabled(),
-    tokenExpiresAt: row.status === 'approved' ? row.form_token_expires_at : null, publishedAt: row.published_at, videoUrl: row.video_url };
+    canChangePlan: canChangePlan(row), tokenExpiresAt: row.status === 'approved' ? row.form_token_expires_at : null,
+    publishedAt: row.published_at, videoUrl: row.video_url };
 }
 function requireStatus(row: BrandRow, ...statuses: Status[]) {
   if (!statuses.includes(row.status)) throw new Failure(409, 'Esta acción no está disponible en el estado actual.');
+}
+function canChangePlan(row: BrandRow) {
+  return (row.status === 'pending' || row.status === 'approved') && !row.submitted_at && !row.payment_receipt_path;
+}
+// A staged image belongs to one brand revision and stays private until that revision is saved.
+function editPrefix(row: BrandRow) {
+  return row.id + '/edit-' + row.updated_at.replace(/\D/g, '') + '-';
+}
+function editPath(row: BrandRow, kind: string, id: string, path: unknown): path is string {
+  const base = editPrefix(row) + kind + '-' + id;
+  return path === base + '.jpg' || path === base + '.png';
+}
+function stagedPath(row: BrandRow, kind: string, path: string) {
+  const prefix = editPrefix(row) + kind + '-';
+  const id = path.slice(prefix.length, -4);
+  return path.startsWith(prefix) && uuid(id) && editPath(row, kind, id, path);
+}
+export async function uploadEditMedia(form: FormData) {
+  const id = form.get('id');
+  const kind = form.get('kind');
+  const key = form.get('uploadKey');
+  requireValue(uuid(id) && uuid(key), 'Selecciona una ficha y una imagen válidas.');
+  requireValue(kind === 'logo' || kind === 'gallery' || kind === 'offering', 'Tipo de imagen no disponible.');
+  const row = await getBrandRow(id);
+  if (form.get('revision') !== row.updated_at) throw new Failure(409, 'La ficha cambió. Actualiza el detalle.');
+  const file = await readFile(form.get('file'), kind).catch(error => { throw new InputError(error.message); });
+  const path = editPrefix(row) + kind + '-' + key + '.' + file.ext;
+  const { error } = await mediaBucket.upload(path, file.bytes, { contentType: file.type, upsert: false, cacheControl: '60' });
+  if (error && !(await mediaBucket.exists(path)).data) {
+    throw new Failure(502, 'No se pudo guardar la imagen. Reintenta.');
+  }
+  return { path };
+}
+function changedVideo(value: unknown) {
+  const raw = string(value, 2048, 'El enlace de video', true);
+  const url = raw ? videoUrl(raw) : null;
+  requireValue(!raw || url, 'Usa el enlace de una publicación o reel de Instagram.');
+  return url;
+}
+async function editBrand(row: BrandRow, body: Record<string, unknown>) {
+  const fields = record(body.fields);
+  const live = row.status === 'published' || row.status === 'archived';
+  const allowIncomplete = !live && row.status !== 'submitted';
+  const current = draft(row);
+  const canonical = new Map((await publishedCategories()).map(category => [category.id, category]));
+  for (const category of current.categories) if (!canonical.has(category.id)) canonical.set(category.id, category);
+  for (const value of array(fields.categories, 10)) {
+    const category = record(value);
+    if (typeof category.id === 'string' && canonical.has(category.id)) continue;
+    const label = string(category.label, 80, 'La categoría');
+    const id = slugify(label);
+    requireValue(id && id.length <= 100 && category.id === id, 'Escribe un nombre válido para la categoría.');
+    canonical.set(id, { id, label });
+  }
+  const catalog = [...canonical.values()];
+  const plan = checkedPlan(fields.plan);
+  const updatePlan = plan !== row.plan;
+  requireValue(!updatePlan || canChangePlan(row), 'El plan ya tiene un comprobante o un envío registrado.');
+  const gallery = array(fields.gallery, 10).map(value => {
+    const item = record(value);
+    const id = string(item.id, 70, 'La foto');
+    const saved = current.gallery.find(image => image.id === id && image.path === item.path);
+    if (saved) return saved;
+    requireValue(uuid(id) && editPath(row, 'gallery', id, item.path), 'La foto no pertenece a esta ficha.');
+    return { id, path: item.path };
+  });
+  unique(gallery.map(photo => photo.id), 'fotos');
+  const logoPath = fields.logoPath === null ? null : string(fields.logoPath, 250, 'El logo');
+  requireValue(!logoPath || logoPath === current.logoPath || stagedPath(row, 'logo', logoPath), 'El logo no pertenece a esta ficha.');
+  const coverImageId = gallery.length ? string(fields.coverImageId, 70, 'La portada') : null;
+  requireValue(!gallery.length || gallery.some(image => image.id === coverImageId), 'Elige una portada de la galería.');
+  const offeringInputs = array(fields.offerings, 3).map(record);
+  const stagedOfferings = offeringInputs.flatMap(item => typeof item.imagePath === 'string' &&
+    stagedPath(row, 'offering', item.imagePath) ? [{ name: '', imagePath: item.imagePath }] : []);
+  const offerings = draftPatch('offerings', fields, { ...current, gallery: [...current.gallery, ...gallery],
+    offerings: [...current.offerings, ...stagedOfferings] }, catalog, allowIncomplete).offerings!.map((offering, index) => {
+    const value = offeringInputs[index].description;
+    const description = value === undefined ? '' : string(value, 400, 'La descripción del destacado', true);
+    return { name: offering.name, imagePath: offering.imagePath, ...(description && { description }) };
+  });
+  const form: Draft = {
+    ...current, ...draftPatch('brand', fields, current, catalog, allowIncomplete),
+    ...draftPatch('story', fields, current, catalog, allowIncomplete),
+    ...draftPatch('contacts', fields, current, catalog, allowIncomplete),
+    plan, logoPath, gallery, coverImageId, offerings,
+  };
+  if (!allowIncomplete) complete(form, catalog, live);
+  const owner = updatePlan ? await getPerson(row.profile_id) : null;
+  const next = { ...draftColumns(form), video_url: changedVideo(body.videoUrl), reference_url: website(body.referenceUrl, 'la marca'),
+    initial_description: string(body.initialDescription, 500, 'Lo que ofrece la marca'),
+    ...(owner?.verifiedMember != null && { amount_cop: amount(plan, owner.verifiedMember) }) };
+  await verifyMedia({ ...row, ...next });
+  const saved = await writeBrand(row, next);
+  await cleanupRemoved(row, saved).catch(() => false);
+  return saved;
+}
+async function editPerson(row: BrandRow, body: Record<string, unknown>) {
+  const before = await getPerson(row.profile_id);
+  const expected = record(body.expected);
+  const editable = ['id', 'fullName', 'phone', 'email', 'facebookUrl', 'declaredMember'] as const;
+  if (editable.some(key => before[key] !== expected[key])) throw new Failure(409, 'Los datos de la responsable cambiaron. Actualiza el detalle.');
+  const fields = record(body.fields);
+  const whatsapp = phone(string(fields.phone, 30, 'El WhatsApp privado'));
+  requireValue(whatsapp, 'Escribe un WhatsApp válido con código de país.');
+  const email = string(fields.email, 254, 'El correo', true);
+  requireValue(!email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Escribe un correo válido.');
+  requireValue(typeof fields.declaredMember === 'boolean', 'Indica la membresía declarada.');
+  const raw = string(fields.facebookUrl, 2048, 'El enlace de Facebook', true);
+  const facebook = raw ? website(raw, 'Facebook') : null;
+  requireValue(!fields.declaredMember || facebook, 'Agrega el perfil de Facebook para la membresía declarada.');
+  requireValue(!facebook || /^(www\.|m\.)?facebook\.com$/i.test(new URL(facebook).hostname), 'Usa un enlace de perfil de Facebook.');
+  let query = db.from('profiles').update({ full_name: string(fields.fullName, 120, 'El nombre de la responsable'), phone: whatsapp,
+    email: email || null, facebook_url: facebook, is_sw_member: fields.declaredMember })
+    .eq('id', before.id).eq('full_name', before.fullName).eq('phone', before.phone).eq('is_sw_member', before.declaredMember);
+  query = before.email === null ? query.is('email', null) : query.eq('email', before.email);
+  query = before.facebookUrl === null ? query.is('facebook_url', null) : query.eq('facebook_url', before.facebookUrl);
+  const { data, error } = await query.select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Failure(409, 'Los datos de la responsable cambiaron. Actualiza el detalle.');
+  return getBrandRow(row.id);
 }
 async function removeReceipt(row: BrandRow) {
   if (!deletionEnabled()) throw new Failure(409, 'SW todavía debe confirmar la política de conservación de comprobantes.');
@@ -80,6 +202,8 @@ export async function adminAction(action: string, body: Record<string, unknown>)
   }
   if (body.revision !== row.updated_at) throw new Failure(409, 'La ficha cambió. Actualiza el detalle.');
   switch (action) {
+    case 'admin-edit-brand': return detail(await editBrand(row, body));
+    case 'admin-edit-person': return detail(await editPerson(row, body));
     case 'admin-link-person': {
       requireStatus(row, 'pending');
       const candidates = await findPeople(await getPerson(row.profile_id));
@@ -109,10 +233,7 @@ export async function adminAction(action: string, body: Record<string, unknown>)
     }
     case 'admin-video': {
       requireStatus(row, 'submitted', 'published');
-      const raw = string(body.url, 2048, 'El enlace de video', true);
-      const url = raw ? videoUrl(raw) : null;
-      requireValue(!raw || url, 'Usa el enlace de una publicación o reel de Instagram.');
-      return detail(await writeBrand(row, { video_url: url }));
+      return detail(await writeBrand(row, { video_url: changedVideo(body.url) }));
     }
     case 'admin-normalize': return detail(await normalizeProposals(row, body));
     case 'admin-verify-payment': {
@@ -152,7 +273,11 @@ export async function adminAction(action: string, body: Record<string, unknown>)
       const { data, error } = await mediaBucket.list(row.id, { limit: 1000 });
       if (error) throw error;
       const older = Date.now() - 300_000;
-      const stale = data.filter(file => file.id && Date.parse(file.created_at ?? '') < older && !keep.has(row.id + '/' + file.name))
+      const stale = data.filter(file => {
+        const created = Date.parse(file.created_at ?? '');
+        return file.id && created < older && !keep.has(row.id + '/' + file.name) &&
+          (!file.name.startsWith('edit-') || created < Date.parse(row.updated_at) - 1);
+      })
         .map(file => row.id + '/' + file.name);
       if (stale.length) {
         const { error } = await mediaBucket.remove(stale);

@@ -37,13 +37,13 @@ export type BrandRow = ContentRow & {
   payment_verified_at: string | null; published_at: string | null; video_url: string | null; created_at: string; updated_at: string; submitted_at: string | null;
 };
 type PersonRow = {
-  id: string; full_name: string; phone: string; facebook_url: string | null; is_sw_member: boolean;
+  id: string; full_name: string; phone: string; email: string | null; facebook_url: string | null; is_sw_member: boolean;
   membership_verified: boolean | null; consent_at: string; consent_version: string;
 };
 type PublicRow = ContentRow & Pick<BrandRow, 'slug' | 'published_at' | 'video_url'>;
 const publicFields = 'slug,published_at,video_url,name,description,story,price_range,categories,locations,modality,logo_path,gallery,cover_image_id,offerings,useful_info,contacts,primary_contact_id';
 const compactFields = 'slug,published_at,name,description,price_range,categories,locations,modality,logo_path,gallery,cover_image_id,offerings,useful_info';
-const personFields = 'id,full_name,phone,facebook_url,is_sw_member,membership_verified,consent_at,consent_version';
+const personFields = 'id,full_name,phone,email,facebook_url,is_sw_member,membership_verified,consent_at,consent_version';
 export const issueFields = 'id,name,status,created_at,plan';
 
 export function content(row: Partial<ContentRow> & Pick<ContentRow, 'name'>): BrandContent {
@@ -67,7 +67,7 @@ export function draftColumns(patch: Partial<Draft>): Partial<BrandRow> {
 export const reviewItem = (b: Pick<BrandRow, 'id' | 'name' | 'status' | 'created_at' | 'plan'>): ReviewItem =>
   ({ id: b.id, name: b.name, status: b.status, createdAt: b.created_at, plan: b.plan });
 export const person = (p: PersonRow): Person => ({
-  id: p.id, fullName: p.full_name, phone: p.phone, facebookUrl: p.facebook_url,
+  id: p.id, fullName: p.full_name, phone: p.phone, email: p.email, facebookUrl: p.facebook_url,
   declaredMember: p.is_sw_member, verifiedMember: p.membership_verified, consentAt: p.consent_at, consentVersion: p.consent_version,
 });
 export async function getPerson(id: string) {

@@ -15,18 +15,19 @@ type MediaProps = {
   draft: Draft; media: Record<string, string>; busy: boolean; update: (patch: Partial<Draft>) => void;
   upload: (kind: UploadKind, file: File, index?: number) => void; removeLogo: () => void;
 };
-export function ImageFields({ draft, media, busy, upload, update, removeLogo }: MediaProps) {
+export function ImageFields({ draft, media, busy, upload, update, removeLogo, admin = false }: MediaProps & { admin?: boolean }) {
   const shift = (index: number, dir: number) => {
     const gallery = [...draft.gallery];
     [gallery[index], gallery[index + dir]] = [gallery[index + dir], gallery[index]];
     update({ gallery });
   };
   return <>
-    <FormHeading title="Imágenes">Sube el logo de tu marca y una galería de fotografías de tus productos, servicios o espacio.</FormHeading>
+    {!admin && <FormHeading title="Imágenes">Sube el logo de tu marca y una galería de fotografías de tus productos, servicios o espacio.</FormHeading>}
     <fieldset><legend>Logo de tu marca *</legend>
       {draft.logoPath ? <div className="media-row"><img src={media[draft.logoPath]} alt="Logo" /><span>Logo cargado</span>
         <button type="button" className="icon-button" disabled={busy} onClick={removeLogo} aria-label="Quitar logo">×</button></div> :
         <Upload disabled={busy} onFile={file => upload('logo', file)}>＋ Agregar logo<small>PNG o JPG. Máximo 5 MB.</small></Upload>}
+      {draft.logoPath && admin && <Upload disabled={busy} onFile={file => upload('logo', file)}>Cambiar logo<small>PNG o JPG. Máximo 5 MB.</small></Upload>}
     </fieldset>
     <fieldset><legend>Galería de fotos * <small>({draft.gallery.length}/10)</small></legend>
       {draft.gallery.length > 0 && <div className="gallery-edit">{draft.gallery.map((photo, index) => <article className={draft.coverImageId === photo.id ? 'chosen' : ''} key={photo.id}>
@@ -46,7 +47,7 @@ export function ImageFields({ draft, media, busy, upload, update, removeLogo }: 
   </>;
 }
 const emptyOffering = () => ({ name: '', imagePath: '' });
-export function OfferingFields({ draft, media, busy, upload, update }: MediaProps) {
+export function OfferingFields({ draft, media, busy, upload, update, editDescriptions = false }: MediaProps & { editDescriptions?: boolean }) {
   const rows = [0, 1, 2].map(i => draft.offerings[i] ?? emptyOffering());
   function change(index: number, patch: Partial<Offering>) {
     update({ offerings: rows.map((row, i) => i === index ? { ...row, ...patch } : row) });
@@ -54,13 +55,15 @@ export function OfferingFields({ draft, media, busy, upload, update }: MediaProp
   return <>
     <FormHeading title="Destacados">Muestra tres productos o servicios que representen tu marca. Puedes saltar esta sección.</FormHeading>
     {rows.map((row, i) => <fieldset className="edit-box" key={i}><legend>Destacado {i + 1}</legend>
-      {row.imagePath && media[row.imagePath] && <div className="media-row"><img src={media[row.imagePath]} alt="" />
+      {row.imagePath && <div className="media-row">{media[row.imagePath] && <img src={media[row.imagePath]} alt="" />}
         <button type="button" className="text-button" disabled={busy} onClick={() => change(i, { imagePath: '' })}>Quitar imagen</button></div>}
       <Upload disabled={busy} onFile={file => upload('offering', file, i)}>{row.imagePath ? 'Cambiar imagen' : '＋ Agregar imagen'}</Upload>
       {draft.gallery.length > 0 && <label className="field">O elige una foto de la galería<select value={draft.gallery.some(p => p.path === row.imagePath) ? row.imagePath : ''}
         onChange={e => change(i, { imagePath: e.target.value })} disabled={busy}>
         <option value="">Seleccionar foto</option>{draft.gallery.map((photo, n) => <option key={photo.id} value={photo.path}>Foto {n + 1}</option>)}</select></label>}
       <label className="field">Nombre<input maxLength={120} value={row.name} onChange={e => change(i, { name: e.target.value })} placeholder="Nombre del producto o servicio" /></label>
+      {editDescriptions && <label className="field">Descripción del destacado<textarea maxLength={400} value={row.description ?? ''}
+        onChange={e => change(i, { description: e.target.value })} /></label>}
     </fieldset>)}
   </>;
 }
