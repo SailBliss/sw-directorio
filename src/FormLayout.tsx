@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Icon } from './Icon';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Header, Logo } from './layout';
@@ -19,7 +20,7 @@ export function FormError({ error }: { error: string }) {
 export function Confirmation({ kind }: { kind: 'application' | 'completion' }) {
   if (useLocation().state?.confirmed !== kind) return <Navigate to={kind === 'application' ? '/postular' : '/completar/'} replace />;
   return <main className="confirmation inverse"><Logo inverse />
-    <div className="confirmation-content form-width"><span aria-hidden="true">✓</span><h1>¡Listo!</h1>
+    <div className="confirmation-content form-width"><Icon type="circle-check" size={96} /><h1>¡Listo!</h1>
       <p>{kind === 'application' ? 'Recibimos tu postulación' : 'Recibimos tu ficha y tu comprobante'}</p>
       <p>{kind === 'application' ? 'Revisaremos la información de tu marca y te contactaremos muy pronto para continuar con la creación de tu perfil en el directorio.'
         : 'SW revisará el contenido de tu ficha y verificará tu transferencia. Te avisaremos cuando tu perfil esté activado.'}</p>

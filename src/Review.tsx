@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import type { FormEvent } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Session } from '@supabase/supabase-js';
@@ -166,8 +167,8 @@ function ReviewCard({ row, jwt, token, updated, edited, reload }: {
       <button className="text-button" disabled={busy} onClick={() => setEditor('person')}>Editar responsable</button>
       <p>Membresía declarada: {person.declaredMember ? 'Sí' : 'No'}</p>
       <p>Membresía verificada: {person.verifiedMember === null ? 'Pendiente' : person.verifiedMember ? 'Sí' : 'No'}</p>
-      {person.facebookUrl && <a href={person.facebookUrl} target="_blank" rel="noreferrer">Perfil de Facebook ↗</a>}
-      <a href={row.referenceUrl} target="_blank" rel="noreferrer">Enlace enviado con la postulación ↗</a>
+      {person.facebookUrl && <a href={person.facebookUrl} target="_blank" rel="noreferrer">Perfil de Facebook <Icon type="arrow-up-right" /></a>}
+      <a href={row.referenceUrl} target="_blank" rel="noreferrer">Enlace enviado con la postulación <Icon type="arrow-up-right" /></a>
       <p>{row.initialDescription}</p><small>Consentimiento {person.consentVersion} · {new Date(person.consentAt).toLocaleString('es-CO')}</small>
     </div>
     {row.status === 'pending' && <div className="edit-box">
@@ -190,7 +191,7 @@ function ReviewCard({ row, jwt, token, updated, edited, reload }: {
         <button className="button outline" onClick={async () => {
           try { await navigator.clipboard.writeText(link); setMessage('Enlace copiado.'); } catch { setMessage('Selecciona y copia el enlace.'); }
         }}>Copiar enlace</button>
-        <a href={'https://wa.me/' + person.phone.slice(1)} target="_blank" rel="noreferrer">Abrir WhatsApp ↗</a></>}
+        <a href={'https://wa.me/' + person.phone.slice(1)} target="_blank" rel="noreferrer">Abrir WhatsApp <Icon type="arrow-up-right" /></a></>}
       <button className="button outline" disabled={busy} onClick={() => confirmAction('regenerate', '¿Generar otro enlace y revocar el anterior?')}>Regenerar enlace</button>
     </div>}
     {row.status === 'submitted' && <div className="edit-box"><h3>Normalizar ficha</h3>
@@ -214,7 +215,7 @@ function ReviewCard({ row, jwt, token, updated, edited, reload }: {
     {(['submitted', 'published', 'archived'] as Status[]).includes(row.status) && <div className="edit-box">
       <h3>Transferencia</h3><p>{row.amountCop === null ? 'Monto pendiente' : money(row.amountCop) + ' COP'}</p>
       {row.paymentVerifiedAt && <p>Verificada el {new Date(row.paymentVerifiedAt).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}.</p>}
-      {row.receipt && (receipt ? <a href={receipt} target="_blank" rel="noreferrer">Descargar comprobante ↗</a> :
+      {row.receipt && (receipt ? <a href={receipt} target="_blank" rel="noreferrer">Descargar comprobante <Icon type="arrow-up-right" /></a> :
         <button className="button outline" disabled={busy} onClick={() => void action('receipt')}>Preparar descarga privada</button>)}
       {row.status === 'submitted' && !row.paymentVerifiedAt && <>
         <label className="check-field"><input type="checkbox" checked={transferChecked} onChange={e => setTransfer(e.target.checked)} />Verifiqué la transferencia por el monto indicado.</label>
@@ -230,7 +231,7 @@ function ReviewCard({ row, jwt, token, updated, edited, reload }: {
       <button className="button outline" disabled={busy} onClick={() => confirmAction('regenerate', '¿Devolver esta ficha para correcciones y generar un enlace nuevo?')}>Solicitar correcciones</button>
       <button className="button" disabled={busy || !row.paymentVerifiedAt} onClick={() => confirmAction('publish', '¿Publicar esta ficha en el directorio?')}>Publicar ficha</button>
     </div>}
-    {row.status === 'published' && <div className="revision-actions"><Link to={'/directorio/' + row.slug}>Ver marca publicada ↗</Link>
+    {row.status === 'published' && <div className="revision-actions"><Link to={'/directorio/' + row.slug}>Ver marca publicada <Icon type="arrow-up-right" /></Link>
       <button className="button outline" disabled={busy} onClick={() => confirmAction('archive', '¿Despublicar esta ficha?')}>Despublicar</button></div>}
     {(['submitted', 'published', 'archived', 'rejected'] as Status[]).includes(row.status) &&
       <button className="text-button" disabled={busy} onClick={() => confirmAction('clean-media', '¿Retirar imágenes descartadas de esta ficha?')}>Retirar imágenes descartadas</button>}

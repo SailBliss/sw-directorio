@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Icon } from './Icon';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { cities, zones } from '../supabase/functions/_shared/catalog';
 import { filterBrands, getFilters, groups, orders, setFilters, sortBrands } from '../shared/directory';
 import type { Filters, Group } from '../shared/directory';
 import { categoriesOf } from '../supabase/functions/_shared/model';
 import type { Brand } from '../supabase/functions/_shared/model';
-import { BrandCard, BusinessCTA, CategoryStrip, DataNotice, Footer, Header, Icon, Overlay, Search } from './layout';
+import { BrandCard, BusinessCTA, CategoryStrip, DataNotice, Footer, Header, Overlay, Search } from './layout';
 
 export type Catalog = { brands: Brand[]; loading: boolean; error: string; retry: () => void };
 function discoverSeed() {
@@ -61,14 +62,14 @@ export function Directory({ catalog }: { catalog: Catalog }) {
     <CategoryStrip categories={categories} active={active.categoria} onToggle={id => toggle('categoria', id)} />
     <main className="container directory">
       {q && <h1>{q}</h1>}
-      <div className="directory-tools"><button onClick={event => { event.currentTarget.focus(); setDraft(active); setOverlay('filters'); }}><Icon type="filter" /> {selected.length ? 'Filtros (' + selected.length + ')' : 'Filtrar'}</button>
-        <button onClick={event => { event.currentTarget.focus(); setOverlay('order'); }}>Ordenar por <span className="down-chevron"><Icon type="chevron" /></span></button></div>
+      <div className="directory-tools"><button onClick={event => { event.currentTarget.focus(); setDraft(active); setOverlay('filters'); }}><Icon type="slider-2" /> {selected.length ? 'Filtros (' + selected.length + ')' : 'Filtrar'}</button>
+        <button onClick={event => { event.currentTarget.focus(); setOverlay('order'); }}>Ordenar por <Icon type="chevron-down" /></button></div>
       {selected.length > 0 && <div className="chips">{selected.map(({ group, id, label }) =>
-        <button key={group + id} aria-label={'Quitar ' + label} onClick={() => toggle(group, id)}>{label} <span aria-hidden="true">×</span></button>)}</div>}
+        <button key={group + id} aria-label={'Quitar ' + label} onClick={() => toggle(group, id)}>{label} <Icon type="close" /></button>)}</div>}
       <DataNotice {...catalog} />
       {!catalog.loading && !catalog.error && (results.length ? <div className="cards">{results.map(brand => <BrandCard brand={brand} key={brand.slug} />)}</div> :
         <section className="empty-list">
-          <span className="empty-icon" aria-hidden="true">×</span>
+          <Icon type="search-close" size={48} />
           <h2>{catalog.brands.length ? 'Esta vez no encontramos lo que buscabas.' : 'Todavía no hay marcas publicadas.'}</h2>
           <p>{selected.length ? 'Prueba con otras palabras o elimina algunos filtros.' : catalog.brands.length ? 'Prueba con otras palabras o explora nuestras categorías.' : 'Vuelve pronto para descubrir nuevos proyectos.'}</p>
           {selected.length > 0 && <button className="button" onClick={reset}>Eliminar filtros</button>}
@@ -77,7 +78,7 @@ export function Directory({ catalog }: { catalog: Catalog }) {
     </main>
     <BusinessCTA /><Footer />
     {overlay === 'filters' && <Overlay title="Filtros" onClose={close} header={<div className="filter-head">
-      <button className="icon-button" onClick={close} aria-label="Cerrar filtros"><Icon type="close" /></button><h2>Filtros</h2>
+      <button className="icon-button" onClick={close} aria-label="Cerrar filtros"><Icon type="close" size={24} /></button><h2>Filtros</h2>
       <button className="text-button" onClick={() => setDraft(getFilters(new URLSearchParams()))}>Limpiar</button></div>}>
       <div className="filter-content">
         {([{ title: 'Categorías', keys: ['categoria'] }, { title: 'Ubicación', keys: ['ciudad', 'zona'] },
@@ -92,7 +93,7 @@ export function Directory({ catalog }: { catalog: Catalog }) {
     </Overlay>}
     {overlay === 'order' && <Overlay title="Ordenar por" sheet onClose={close}>
       <div className="order-options">{Object.entries(orders).map(([id, label]) => <button key={id} aria-pressed={id === order}
-        onClick={() => { change('orden', id === 'discover' ? '' : id); close(); }}>{label}<span aria-hidden="true">{order === id ? '⦿' : '○'}</span></button>)}</div>
+        onClick={() => { change('orden', id === 'discover' ? '' : id); close(); }}>{label}<Icon type={order === id ? 'radio-checked' : 'radio'} size={22} /></button>)}</div>
     </Overlay>}
   </>;
 }

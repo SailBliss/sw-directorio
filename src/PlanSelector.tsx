@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Icon } from './Icon';
 import { amount, benefits, money, planCodes, plans, videoBenefits } from '../supabase/functions/_shared/model';
 import type { Plan } from '../supabase/functions/_shared/model';
 
@@ -13,8 +14,8 @@ export function PlanSelector({ member, selected, onChange }: { member: boolean; 
       <h3>{onChange ? <label><input type="radio" name="plan" checked={selected === plan} value={plan} onChange={() => onChange(plan)} />{plans[plan].name}</label> : plans[plan].name}</h3>
       <p className="plan-price">{member && <del>{money(plans[plan].external)}</del>} <strong>{money(amount(plan, member))}</strong> <small>/ 3 meses</small></p>
       {!onChange && plan === 'founder' && <small>Equivalente a {money(amount(plan, member) / 3)} al mes</small>}
-      <ul>{(plan === 'founder' ? benefits : videoBenefits).map(item => <li key={item}>{item}</li>)}</ul>
-      {!onChange && <Link className="button outline" to={'/postular?plan=' + plan}>Elegir este plan <span>→</span></Link>}
+      <ul>{(plan === 'founder' ? benefits : videoBenefits).map(item => <li key={item}><Icon type="check" />{item}</li>)}</ul>
+      {!onChange && <Link className="button outline" to={'/postular?plan=' + plan}>Elegir este plan <Icon type="arrow-right" /></Link>}
     </section>)}
   </div>;
 }

@@ -14,6 +14,13 @@
 .field { display: block; min-width: 0; color: var(--muted); font-size: 15px; }
 .field > span:not(.counter) { color: var(--wine); }
 .field > :is(input,textarea,select), .selector-control, .revision input:not([type=checkbox]), .revision select, .overlay input[type=search] { color: var(--ink); font-size: 16px; display: block; width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; background: var(--paper); }
+@media (forced-colors: none) {
+  .field > select, .revision select {
+    appearance: none;
+    padding-inline-end: 36px;
+    background: var(--paper) url('./assets/coolicons/chevron-down.svg') right 12px center / 18px no-repeat;
+  }
+}
 .field input::placeholder, .field textarea::placeholder { color: #786b65; }
 .field > small { display: block; }
 .field textarea { height: 89px; resize: vertical; }
@@ -25,7 +32,6 @@
 .form-plans .chosen { border-color: var(--wine); }
 .form-plans .plan-card h3 { font-size: 20px; }
 .form-plans .plan-card label { display: flex; gap: 9px; align-items: center; cursor: pointer; }
-.form-plans .plan-card input { width: 17px; height: 17px; }
 .form-plans .plan-price { padding-left: 26px; }
 .form-plans .plan-price strong { font-size: 24px; }
 .form-plans .plan-card li { font-size: 15px; line-height: 1.35; }
@@ -34,7 +40,7 @@
 .form-error { background: #fcedec; color: #b42318; }
 .confirmation { min-height: 100dvh; text-align: center; padding-block: 8px 44px; }
 .confirmation-content { display: flex; flex-direction: column; align-items: center; padding-top: min(13vh, 120px); }
-.confirmation-content > span { display: grid; place-items: center; border: 4px solid currentColor; border-radius: 50%; width: 80px; height: 80px; font-size: 48px; margin-bottom: 62px; }
+.confirmation-content > .icon { margin-bottom: 54px; }
 .confirmation-content h1 { font-size: 58px; font-style: italic; font-weight: 600; }
 .confirmation-content p + p { margin-top: 20px; font-size: 18px; }
 .confirmation hr { width: 45%; max-width: 155px; border: 0; border-bottom: 1px solid #d4a6af; margin-block: 80px; }
@@ -45,7 +51,7 @@ legend { padding: 0; margin-bottom: 2px; color: var(--muted); }
 .segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
 .segmented button { min-height: 44px; border: 1px solid var(--line); background: transparent; line-height: 1.1; padding: 5px 2px; border-radius: 5px; }
 .segmented button[aria-pressed=true] { background: var(--wine); color: #fff; border-color: var(--wine); }
-.selector-control { display: flex; justify-content: space-between; align-items: center; text-align: start; }
+.selector-control { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; }
 .form-options { display: grid; grid-template-columns: 1fr; }
 .form-options button, .form-options label { min-height: 44px; background: none; color: inherit; border: 0; border-bottom: 1px solid #a1646f; text-align: start; }
 .form-options label { align-items: center; }
@@ -83,4 +89,4 @@ legend { padding: 0; margin-bottom: 2px; color: var(--muted); }
 .pay-key { display: flex; gap: 12px; justify-content: space-between; align-items: center; overflow-wrap: anywhere; }
 .pay-key strong { font-size: 20px; }
 .pay-upload { min-height: 175px; display: grid; align-content: center; }
-.pay-upload span { font-size: 32px; }
+.pay-upload .icon { justify-self: center; margin-bottom: 4px; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isPlan } from '../supabase/functions/_shared/model';
@@ -100,7 +101,7 @@ export function Application() {
       {member && <label className="field">Link de tu perfil de Facebook <span>*</span><input required type="url" placeholder="https://www.facebook.com/tuperfil"
         value={facebookUrl} onChange={e => setFacebook(e.target.value)} maxLength={2048} /><small>Abre tu perfil de Facebook y copia el enlace.</small></label>}
       <PlanSelector member={member} selected={plan} onChange={setPlan} />
-      <p className="form-note">ⓘ El pago se realiza únicamente después de la aprobación de tu postulación por parte de SW.</p>
+      <p className="form-note"><Icon type="circle-info" /> El pago se realiza únicamente después de la aprobación de tu postulación por parte de SW.</p>
     </> : <>
       <FormHeading title={<>Cuéntanos<br />sobre tu marca.</>}>Solo necesitamos algunos datos<br />para conocerla.</FormHeading>
       <label className="field">Nombre completo <span>*</span><input required autoComplete="name" placeholder="Nombre y apellido" maxLength={120} value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} /></label>
@@ -113,6 +114,6 @@ export function Application() {
       {ready ? <Challenge key={challengeRound} onToken={setChallenge} /> : <p className="form-note">Las postulaciones aún no están habilitadas.</p>}
     </>}
     <FormError error={error} /><div className="form-action"><button className="button" disabled={busy || (step === 2 && (!ready || !(challenge || retryChallenge)))}>
-      {busy ? 'Enviando…' : step === 1 ? 'Continuar →' : 'Enviar postulación →'}</button></div>
+      {busy ? 'Enviando…' : step === 1 ? 'Continuar' : 'Enviar postulación'}{!busy && <Icon type="arrow-right" />}</button></div>
   </form></FormLayout>;
 }

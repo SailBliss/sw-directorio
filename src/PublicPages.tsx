@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from './Icon';
 import { Link, useNavigate } from 'react-router-dom';
 import { categoriesOf, coverOf, emptyContent } from '../supabase/functions/_shared/model';
 import type { Brand } from '../supabase/functions/_shared/model';
@@ -25,19 +26,19 @@ export function Home({ catalog }: { catalog: Catalog }) {
       {featured && <section className="container featured"><h2>Destacada de la semana</h2>
         {cover && featured.media[cover] && <img src={featured.media[cover]} alt="" />}
         <p className="eyebrow">{featured.categories.map(c => c.label).join(' • ')}</p><h3>{featured.name}</h3><p>{featured.description}</p>
-        <Link to={'/directorio/' + featured.slug}>Conoce {featured.name} ↗</Link></section>}
+        <Link to={'/directorio/' + featured.slug}>Conoce {featured.name} <Icon type="arrow-up-right" /></Link></section>}
       <section className="intentions"><div className="container"><h2>¿Qué tienes en mente?</h2>
-        {intentions.map(([label, query]) => <Link key={query} to={'/directorio?' + new URLSearchParams({ q: query })}>{label}<span aria-hidden="true">↗</span></Link>)}
+        {intentions.map(([label, query]) => <Link key={query} to={'/directorio?' + new URLSearchParams({ q: query })}>{label}<Icon type="arrow-up-right" /></Link>)}
       </div></section>
-      <section className="container projects"><div className="section-row"><h2>Proyectos por descubrir.</h2><Link to="/directorio">Ver todas →</Link></div>
+      <section className="container projects"><div className="section-row"><h2>Proyectos por descubrir.</h2><Link to="/directorio">Ver todas <Icon type="arrow-right" /></Link></div>
         <DataNotice {...catalog} />
         {!catalog.loading && !catalog.error && (catalog.brands.length ? <div>{catalog.brands.slice(0, 4).map(brand => <BrandCard key={brand.slug} brand={brand} />)}</div>
           : <p>Todavía no hay marcas publicadas.</p>)}
-        <Link className="button outline compact" to="/directorio">Explorar el directorio →</Link>
+        <Link className="button outline compact" to="/directorio">Explorar el directorio <Icon type="arrow-right" /></Link>
       </section>
       <section className="inverse surprise"><div className="container"><h2>Déjate sorprender</h2>
         <p>No todo lo bueno se encuentra buscándolo.<br />Descubre una marca que todavía no conoces.</p>
-        <button className="button light" onClick={() => navigate(surprisePath(catalog.brands))}>⤨ Explorar el directorio →</button>
+        <button className="button light" onClick={() => navigate(surprisePath(catalog.brands))}><Icon type="shuffle" /> Explorar el directorio <Icon type="arrow-right" /></button>
       </div></section>
       {december.length > 0 && <section className="container projects"><p className="eyebrow">La edición de diciembre</p><h2>Regala bonito. Regala local.</h2>
         <div className="december-gallery">{december.slice(0, 3).map(brand => {
@@ -46,7 +47,7 @@ export function Home({ catalog }: { catalog: Catalog }) {
             <img src={brand.media[path]} alt={brand.name} loading="lazy" /></Link> : null;
         })}</div>
         <p>Una selección de pequeños grandes detalles para estas fiestas.</p>
-        <Link to="/directorio">Descubre el directorio →</Link></section>}
+        <Link to="/directorio">Descubre el directorio <Icon type="arrow-right" /></Link></section>}
       <BusinessCTA />
     </main><Footer />
   </>;
@@ -71,20 +72,20 @@ export function PlansPage({ catalog }: { catalog: Catalog }) {
     <div className="inverse plan-header"><Header inverse brands={catalog.brands} />
       <div className="container"><p className="eyebrow">Haz parte de SW</p><h1>Haces cosas increíbles.<br />Que más personas<br />las descubran.</h1>
         <p>Un espacio para dar visibilidad a tu negocio y conectar con personas que quieren descubrir y apoyar marcas locales.</p>
-        <a className="button light" href="#planes">Conoce nuestros planes <span>↓</span></a></div>
+        <a className="button light" href="#planes">Conoce nuestros planes <Icon type="arrow-down" /></a></div>
     </div>
     <main>
       <section className="container plan-intro"><h2><strong>Tu marca.</strong> <em>Más oportunidades.</em></h2>
-        <div>{[['Sé descubierta', 'Tu propio perfil en el directorio.'], ['Llega a más personas', 'Visibilidad en nuestra comunidad.'],
-          ['Muestra lo que haces', 'Difusión en nuestros canales.'], ['Conecta directamente', 'Sin intermediarios entre ti y el cliente.']].map(([title, detail], i) =>
-          <article key={title}><span aria-hidden="true">{['⌕', '◯', '♧', '↗'][i]}</span><h3>{title}</h3><p>{detail}</p></article>)}</div>
+        <div>{([['Sé descubierta', 'Tu propio perfil en el directorio.', 'search'], ['Llega a más personas', 'Visibilidad en nuestra comunidad.', 'users'],
+          ['Muestra lo que haces', 'Difusión en nuestros canales.', 'megaphone'], ['Conecta directamente', 'Sin intermediarios entre ti y el cliente.', 'chat-circle']] as const).map(([title, detail, icon]) =>
+          <article key={title}><Icon type={icon} size={24} /><h3>{title}</h3><p>{detail}</p></article>)}</div>
       </section>
       <section id="planes" className="plan-selection"><div className="container"><h2>Elige tu plan.</h2><p>Dale visibilidad a tu negocio.</p>
         <MemberChoice member={member} onChange={setMember} /><PlanSelector member={member} />
-        <p className="plan-note">ⓘ Postularte es gratis. Pagas una vez aprobada.</p></div></section>
+        <p className="plan-note"><Icon type="circle-info" /> Postularte es gratis. Pagas una vez aprobada.</p></div></section>
       <section className="container plan-intro"><h2>Así te descubrirán.</h2><p>Tu negocio tendrá su propio espacio dentro de SW.</p>
         <div className="plan-example">{example ? <><BrandCard brand={example} /><BrandProfileContent brand={example} media={example.media} preview />
-          <Link to={'/directorio/' + example.slug}>Explorar un perfil de ejemplo ↗</Link></> :
+          <Link to={'/directorio/' + example.slug}>Explorar un perfil de ejemplo <Icon type="arrow-up-right" /></Link></> :
           <><p className="eyebrow">Ejemplo de presentación</p><BrandProfileContent brand={{ ...emptyContent, name: 'El nombre de tu marca', description: 'Aquí aparecerá la descripción de tu negocio.', priceRange: 2 }} media={{}} preview /></>}</div>
       </section>
       <section className="container plan-steps"><h2>Tres pasos para empezar.</h2>

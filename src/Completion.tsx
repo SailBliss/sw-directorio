@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { draftPatch, draftSteps } from '../supabase/functions/_shared/validation';
@@ -178,11 +179,11 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
             <button type="button" className="icon-button" aria-label="Copiar llave" onClick={async () => {
               try { await navigator.clipboard.writeText(session.payment!.key); setCopied('Llave copiada.'); }
               catch { setCopied('Selecciona y copia la llave manualmente.'); }
-            }}>▣</button></div>
+            }}><Icon type="copy" size={22} /></button></div>
           <span role="status">{copied}</span>
-          <Upload receipt disabled={busy} onFile={file => upload('receipt', file)}><span aria-hidden="true">↥</span>
+          <Upload receipt disabled={busy} onFile={file => upload('receipt', file)}><Icon type="upload" size={32} />
             {session.savedReceipt ? 'Comprobante guardado. Seleccionar otro archivo' : 'Selecciona tu comprobante'}<small>PDF, JPG o PNG. Máximo 10 MB.</small></Upload>
-          <p className="form-note">ⓘ Realiza la transferencia por el monto exacto y sube tu comprobante. SW verificará tu pago antes de activar tu perfil.</p>
+          <p className="form-note"><Icon type="circle-info" /> Realiza la transferencia por el monto exacto y sube tu comprobante. SW verificará tu pago antes de activar tu perfil.</p>
         </> : <p className="form-note">SW todavía no ha habilitado el pago para este enlace. {links.whatsapp ?
           <a href={links.whatsapp} rel="noreferrer" target="_blank">Contacta a SW por WhatsApp.</a> : 'Comunícate por el canal donde recibiste este enlace.'}</p>}
       </>}
@@ -190,7 +191,7 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
       <div className="form-action">
         {step === 3 && <button className="text-button" type="button" disabled={busy} onClick={() => void save(true)}>Saltar esta sección</button>}
         <button className="button" disabled={busy || (step === 6 && (!session.savedReceipt || !session.payment))}>
-          {busy ? 'Guardando…' : step === 6 ? 'Enviar comprobante →' : preview ? 'Continuar al pago →' : step === 5 ? 'Ver vista previa →' : editing ? 'Guardar cambios →' : 'Continuar →'}</button>
+          {busy ? 'Guardando…' : step === 6 ? 'Enviar comprobante' : preview ? 'Continuar al pago' : step === 5 ? 'Ver vista previa' : editing ? 'Guardar cambios' : 'Continuar'}{!busy && <Icon type="arrow-right" />}</button>
       </div>
     </form>
   </FormLayout>;

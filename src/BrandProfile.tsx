@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Icon } from './Icon';
 import { useParams } from 'react-router-dom';
 import { cities, hourModes, usefulLabels, zones } from '../supabase/functions/_shared/catalog';
 import { contactHref, days } from '../supabase/functions/_shared/model';
 import type { Brand, BrandContent, UsefulInfo } from '../supabase/functions/_shared/model';
 import { ApiError, getBrand } from './api';
 import type { Catalog } from './Directory';
-import { DataNotice, Footer, Header, Icon } from './layout';
+import { DataNotice, Footer, Header } from './layout';
 import { NotFound } from './PublicPages';
 
 function UsefulValue({ info }: { info: UsefulInfo }) {
@@ -33,8 +34,8 @@ export function BrandProfileContent({ brand, media, video, preview = false }: {
     {source && <div className="profile-gallery">
       <img src={source} alt={image ? brand.name + ' · Foto ' + (current + 1) : 'Logo de ' + brand.name} />
       {gallery.length > 1 && <>
-        <button type="button" aria-label="Foto anterior" onClick={() => setCurrent((current + gallery.length - 1) % gallery.length)}>‹</button>
-        <button type="button" aria-label="Foto siguiente" onClick={() => setCurrent((current + 1) % gallery.length)}>›</button>
+        <button type="button" aria-label="Foto anterior" onClick={() => setCurrent((current + gallery.length - 1) % gallery.length)}><Icon type="chevron-left" size={24} /></button>
+        <button type="button" aria-label="Foto siguiente" onClick={() => setCurrent((current + 1) % gallery.length)}><Icon type="chevron-right" size={24} /></button>
         <span aria-live="polite">{current + 1}/{gallery.length}</span>
       </>}
     </div>}
@@ -47,18 +48,18 @@ export function BrandProfileContent({ brand, media, video, preview = false }: {
     {video && !preview && <section className="profile-section"><h2>Conoce la marca en video</h2>
       {embed ? <iframe src={video + 'embed/'} title={'Video de ' + brand.name} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" referrerPolicy="no-referrer" />
         : <button className="button outline" onClick={() => setEmbed(true)}>Ver video</button>}
-      <a href={video} target="_blank" rel="noreferrer">Ver en Instagram ↗</a>
+      <a href={video} target="_blank" rel="noreferrer">Ver en Instagram <Icon type="arrow-up-right" /></a>
     </section>}
     {brand.story && <section className="profile-section"><h2>Conoce {brand.name}</h2><p>{brand.story}</p></section>}
     {(brand.locations.length > 0 || brand.usefulInfo.some(info => info.value) || brand.modality) &&
       <section className="profile-section"><h2>Información útil</h2>
         {brand.modality && <p>{({ physical: 'Atención presencial', virtual: 'Atención virtual', both: 'Atención presencial y virtual' })[brand.modality]}</p>}
-        {brand.locations.map((loc, i) => <p key={i}>⌖ {[cities[loc.cityId], loc.zoneId && zones[loc.cityId]?.[loc.zoneId], loc.address].filter(Boolean).join(', ')}</p>)}
+        {brand.locations.map((loc, i) => <p key={i}><Icon type="map-pin" /> {[cities[loc.cityId], loc.zoneId && zones[loc.cityId]?.[loc.zoneId], loc.address].filter(Boolean).join(', ')}</p>)}
         {brand.usefulInfo.filter(info => info.value).map(info => <div key={info.type}><UsefulValue info={info} /></div>)}
       </section>}
     {brand.contacts.length > 0 && <section className="profile-section profile-contacts"><h2>Contacta con nosotros.</h2>
       {brand.contacts.map(contact => preview ? <p key={contact.id}>{contact.label} · {contact.value}</p> :
-        <a key={contact.id} href={contactHref(contact)} target="_blank" rel="noreferrer">{contact.label}<Icon type="external" /></a>)}
+        <a key={contact.id} href={contactHref(contact)} target="_blank" rel="noreferrer">{contact.label}<Icon type="arrow-up-right" /></a>)}
     </section>}
   </article>;
 }
@@ -74,8 +75,8 @@ function ContactBar({ brand }: { brand: Brand }) {
   }
   if (!main) return null;
   return <div className="contact-fixed"><div className="container">
-    <button className="button outline" onClick={share} aria-label="Compartir">♧</button>
-    {ig && <a className="button outline" href={contactHref(ig)} target="_blank" rel="noreferrer" aria-label="Instagram">◎</a>}
+    <button className="button outline" onClick={share} aria-label="Compartir"><Icon type="share" size={24} /></button>
+    {ig && <a className="button outline" href={contactHref(ig)} target="_blank" rel="noreferrer" aria-label="Instagram"><Icon type="instagram" size={24} /></a>}
     <a className="button" href={contactHref(main)} target="_blank" rel="noreferrer">Contactar marca</a>
     <span className="sr-only" aria-live="polite">{message}</span>
   </div></div>;

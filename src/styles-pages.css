@@ -28,10 +28,10 @@
 .profile-intro p, .profile-intro small { color: var(--muted); }
 .profile-gallery { position: relative; }
 .profile-gallery img { aspect-ratio: 350 / 485; width: 100%; object-fit: cover; border-radius: 8px; }
-.profile-gallery button { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(0 0 0 / .28); color: #fff; border: 0; min-width: 44px; min-height: 44px; font-size: 30px; }
+.profile-gallery button { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(0 0 0 / .28); color: #fff; border: 0; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
 .profile-gallery button:first-of-type { left: 0; }
 .profile-gallery button:last-of-type { right: 0; }
-.profile-gallery span { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); border-radius: 4px; padding: 0 8px; background: rgb(0 0 0 / .56); color: #fff; }
+.profile-gallery > span { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); border-radius: 4px; padding: 0 8px; background: rgb(0 0 0 / .56); color: #fff; }
 .profile-description, .profile-section { padding-block: 18px; overflow-wrap: anywhere; white-space: pre-line; }
 .profile-section { border-top: 1px solid var(--light-line); }
 .profile-section h2 { margin-bottom: 8px; font-size: 24px; }
@@ -57,7 +57,7 @@
 .plan-intro h2, .plan-steps h2, .faq h2 { font-size: 25px; }
 .plan-intro h2 em { color: var(--wine); font-style: normal; }
 .plan-intro > div:not(.plan-example) { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-.plan-intro article span { color: var(--wine); }
+.plan-intro article .icon { color: var(--wine); }
 .plan-intro article h3 { font-size: 18px; }
 .plan-intro article p, .plan-selection > div > p { color: var(--muted); }
 .member-choice { background: #f7e1e4; color: var(--ink); padding: 12px 10px; border-radius: 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-block: 18px 14px; }
@@ -72,10 +72,10 @@
 .plan-price del, .plan-price small, .plan-card > small { color: var(--muted); }
 .plan-card ul { list-style: none; padding: 0; display: grid; gap: 5px; }
 .plan-card li { display: flex; gap: 6px; }
-.plan-card li::before { content: '✓'; color: var(--wine); }
+.plan-card li .icon { color: var(--wine); margin-top: .18em; }
 .plan-card .button { justify-content: space-between; border-color: var(--wine); color: var(--wine); }
 .public-plans .video-plan { background: var(--wine); color: white; }
-.public-plans .video-plan :is(strong,del,small), .public-plans .video-plan li::before { color: white; }
+.public-plans .video-plan :is(strong,del,small), .public-plans .video-plan li .icon { color: white; }
 .public-plans .video-plan .button { background: var(--paper); }
 .plan-note { text-align: center; margin-top: 14px; font-size: 14px; }
 .plan-example { margin-top: 12px; padding: 12px; border: 1px solid var(--light-line); border-radius: 8px; }
@@ -83,9 +83,8 @@
 .plan-steps li { display: flex; gap: 16px; align-items: center; }
 .plan-steps li span { color: var(--wine); font-size: 56px; line-height: 1.15; min-width: 60px; }
 .faq details { border-bottom: 1px solid var(--light-line); }
-.faq summary { list-style: none; padding: 13px 0; cursor: pointer; display: flex; justify-content: space-between; }
-.faq summary::after { content: '+'; color: var(--wine); }
-.faq details[open] summary::after { content: '−'; }
+.faq summary { padding: 13px 0; cursor: pointer; }
+.faq summary::after { color: var(--wine); }
 .faq details p { padding-bottom: 12px; }
 .plan-selection:has(.business-cta) { padding: 0; }
 .plan-contact { display: block; text-align: center; margin-top: 12px; }

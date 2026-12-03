@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon';
 import { cities, hourModes, usefulFlags, usefulLabels, zones } from '../supabase/functions/_shared/catalog';
 import { contactLabels, days, modalities, slugify } from '../supabase/functions/_shared/model';
 import type { BusinessHours, Category, Contact, Draft, Location, LocationProposal, UsefulInfo } from '../supabase/functions/_shared/model';
@@ -34,9 +35,9 @@ export function BrandFields({ draft, update, catalog, admin = false, allowIncomp
     {!admin && <FormHeading title="Tu marca">Cuéntanos la información principal que nos ayudará a mostrar tu marca en el directorio.</FormHeading>}
     <label className="field">Nombre de la marca <span>*</span><input required placeholder="Escribe el nombre de tu marca" maxLength={120} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
     <fieldset><legend>Categoría(s) *</legend>
-      <button type="button" className="selector-control" onClick={() => setOpen(true)}>{draft.categories.length ? draft.categories.map(c => c.label).join(', ') : 'Selecciona una o más categorías'} <span>⌄</span></button>
+      <button type="button" className="selector-control" onClick={() => setOpen(true)}>{draft.categories.length ? draft.categories.map(c => c.label).join(', ') : 'Selecciona una o más categorías'} <Icon type="chevron-down" /></button>
       {draft.categoryProposals.length > 0 && <div className="chips">{draft.categoryProposals.map(name =>
-        <button type="button" key={name} onClick={() => update({ categoryProposals: draft.categoryProposals.filter(c => c !== name) })}>{name} ×</button>)}</div>}
+        <button type="button" key={name} aria-label={'Quitar ' + name} onClick={() => update({ categoryProposals: draft.categoryProposals.filter(c => c !== name) })}>{name} <Icon type="close" /></button>)}</div>}
       {open && <Overlay title="Categorías" sheet onClose={() => setOpen(false)}>
         <div className="form-options">{options.map(c => <label className="check-field" key={c.id}>
           <input type="checkbox" checked={draft.categories.some(x => c.id === x.id)}
@@ -71,10 +72,10 @@ function LocationEditor({ initial, request, onSave, onProposal }: {
   const [address, setAddress] = useState(initial?.address ?? request?.address ?? '');
   const [picker, setPicker] = useState<'city' | 'zone' | null>(null);
   return <div className="edit-box">
-    <div className="field">Ciudad <span>*</span><button type="button" className="selector-control" onClick={() => setPicker('city')}>{cityId === 'other' ? 'Otra' : cities[cityId] || 'Selecciona una ciudad'} <span>⌄</span></button></div>
+    <div className="field">Ciudad <span>*</span><button type="button" className="selector-control" onClick={() => setPicker('city')}>{cityId === 'other' ? 'Otra' : cities[cityId] || 'Selecciona una ciudad'} <Icon type="chevron-down" /></button></div>
     {cityId === 'other' && <label className="field">Otra ciudad<input value={city} onChange={e => setCityName(e.target.value)} maxLength={100} /></label>}
     <div className="field">Barrio o zona<button type="button" className="selector-control" disabled={!cityId} onClick={() => setPicker('zone')}>
-      {zoneId === 'other' ? 'Otra' : zones[cityId]?.[zoneId] || 'Selecciona una zona'} <span>⌄</span></button></div>
+      {zoneId === 'other' ? 'Otra' : zones[cityId]?.[zoneId] || 'Selecciona una zona'} <Icon type="chevron-down" /></button></div>
     {zoneId === 'other' && <label className="field">Otro barrio o zona<input value={zone} onChange={e => setZoneName(e.target.value)} maxLength={100} /></label>}
     <label className="field">Dirección comercial (opcional)<input value={address} onChange={e => setAddress(e.target.value)} maxLength={160} /></label>
     <button type="button" className="button outline" disabled={!cityId || (cityId === 'other' && !city.trim()) || (zoneId === 'other' && !zone.trim())} onClick={() => {
@@ -113,7 +114,7 @@ function UsefulFields({ info, onChange }: { info: UsefulInfo[]; onChange: (info:
     onChange([...info, { type, value }]);
     setType('');
   }
-  return <details className="edit-box"><summary>＋ Agregar información</summary><div className="useful-list">
+  return <details className="edit-box"><summary>Agregar información</summary><div className="useful-list">
     {info.map(entry => {
       const change = (value: UsefulInfo['value']) => onChange(info.map(item => item.type === entry.type ? { ...item, value } : item));
       const { value } = entry;
@@ -154,14 +155,14 @@ export function StoryFields({ draft, update, allowIncomplete = false }: Props & 
       {[...draft.locations.map((loc, index) => ({ label: [cities[loc.cityId], loc.zoneId && zones[loc.cityId]?.[loc.zoneId]].filter(Boolean).join(', '), index, proposed: false })),
         ...draft.locationProposals.map((loc, index) => ({ label: [loc.city, loc.zone].filter(Boolean).join(', ') + ' (propuesta)', index, proposed: true }))].map(item =>
         <div className="media-row" key={String(item.proposed) + item.index}>
-          <button type="button" className="text-button" onClick={() => setEdit(item)}>{item.label} ⌄</button>
+          <button type="button" className="text-button" onClick={() => setEdit(item)}>{item.label} <Icon type="chevron-down" /></button>
           <button type="button" className="icon-button" aria-label={'Quitar ' + item.label} onClick={() => {
             update(item.proposed ? { locationProposals: draft.locationProposals.filter((_, i) => i !== item.index) } : { locations: draft.locations.filter((_, i) => i !== item.index) }); setEdit(null);
-          }}>×</button>
+          }}><Icon type="close" /></button>
         </div>)}
       {edit ? <LocationEditor key={String(edit.proposed) + edit.index} initial={edit.proposed ? undefined : draft.locations[edit.index]}
         request={edit.proposed ? draft.locationProposals[edit.index] : undefined} onSave={saveLocation} onProposal={saveLocation} /> :
-        <button type="button" className="selector-control" onClick={() => setEdit({ index: draft.locations.length, proposed: false })}>＋ Agregar ubicación</button>}
+        <button type="button" className="selector-control" onClick={() => setEdit({ index: draft.locations.length, proposed: false })}><span><Icon type="plus" /> Agregar ubicación</span></button>}
       {edit && <button type="button" className="text-button" onClick={() => setEdit(null)}>Cerrar ubicación</button>}
     </div>
     <UsefulFields info={draft.usefulInfo} onChange={usefulInfo => update({ usefulInfo })} />
@@ -193,7 +194,7 @@ export function ContactFields({ draft, update }: Props) {
       }} /></label>
       <button type="button" className="text-button" onClick={() => { setOther(other.filter(item => item.id !== link.id)); change('other', '', link.id, ''); }}>Quitar canal</button>
     </div>)}</div>
-    {other.length < 6 && <button type="button" className="text-button" onClick={() => setOther([...other, { id: crypto.randomUUID(), type: 'other', label: '', value: '' }])}>＋ Agregar otro enlace</button>}
+    {other.length < 6 && <button type="button" className="text-button" onClick={() => setOther([...other, { id: crypto.randomUUID(), type: 'other', label: '', value: '' }])}><Icon type="plus" /> Agregar otro enlace</button>}
     <FormHeading title="Canal principal">Elige el canal por el que prefieres recibir los mensajes.</FormHeading>
     <label className="field">Canal principal<select value={draft.primaryContactId ?? ''} onChange={e => update({ primaryContactId: e.target.value || null })}>
       <option value="">Selecciona un canal</option>{draft.contacts.map(c => <option value={c.id} key={c.id}>{c.label || 'Otro canal'}</option>)}</select></label>

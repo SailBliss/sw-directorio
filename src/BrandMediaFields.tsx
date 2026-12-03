@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import type { Draft, Offering } from '../supabase/functions/_shared/model';
 import { FormHeading } from './FormLayout';
 export type UploadKind = 'logo' | 'gallery' | 'offering' | 'receipt';
@@ -25,24 +26,24 @@ export function ImageFields({ draft, media, busy, upload, update, removeLogo, ad
     {!admin && <FormHeading title="Imágenes">Sube el logo de tu marca y una galería de fotografías de tus productos, servicios o espacio.</FormHeading>}
     <fieldset><legend>Logo de tu marca *</legend>
       {draft.logoPath ? <div className="media-row"><img src={media[draft.logoPath]} alt="Logo" /><span>Logo cargado</span>
-        <button type="button" className="icon-button" disabled={busy} onClick={removeLogo} aria-label="Quitar logo">×</button></div> :
-        <Upload disabled={busy} onFile={file => upload('logo', file)}>＋ Agregar logo<small>PNG o JPG. Máximo 5 MB.</small></Upload>}
+        <button type="button" className="icon-button" disabled={busy} onClick={removeLogo} aria-label="Quitar logo"><Icon type="close" /></button></div> :
+        <Upload disabled={busy} onFile={file => upload('logo', file)}><Icon type="plus" /> Agregar logo<small>PNG o JPG. Máximo 5 MB.</small></Upload>}
       {draft.logoPath && admin && <Upload disabled={busy} onFile={file => upload('logo', file)}>Cambiar logo<small>PNG o JPG. Máximo 5 MB.</small></Upload>}
     </fieldset>
     <fieldset><legend>Galería de fotos * <small>({draft.gallery.length}/10)</small></legend>
       {draft.gallery.length > 0 && <div className="gallery-edit">{draft.gallery.map((photo, index) => <article className={draft.coverImageId === photo.id ? 'chosen' : ''} key={photo.id}>
         <img src={media[photo.path]} alt={'Foto ' + (index + 1)} />
         <div className="photo-actions">
-          <button type="button" aria-pressed={draft.coverImageId === photo.id} disabled={busy} onClick={() => update({ coverImageId: photo.id })}>{draft.coverImageId === photo.id ? 'Portada ✓' : 'Hacer portada'}</button>
-          <button type="button" aria-label="Mover foto a la izquierda" disabled={busy || index === 0} onClick={() => shift(index, -1)}>←</button>
-          <button type="button" aria-label="Mover foto a la derecha" disabled={busy || index === draft.gallery.length - 1} onClick={() => shift(index, 1)}>→</button>
+          <button type="button" aria-pressed={draft.coverImageId === photo.id} disabled={busy} onClick={() => update({ coverImageId: photo.id })}>{draft.coverImageId === photo.id ? <>Portada <Icon type="check" /></> : 'Hacer portada'}</button>
+          <button type="button" aria-label="Mover foto a la izquierda" disabled={busy || index === 0} onClick={() => shift(index, -1)}><Icon type="arrow-left" /></button>
+          <button type="button" aria-label="Mover foto a la derecha" disabled={busy || index === draft.gallery.length - 1} onClick={() => shift(index, 1)}><Icon type="arrow-right" /></button>
           <button type="button" aria-label="Quitar foto" disabled={busy} onClick={() => {
             const gallery = draft.gallery.filter(p => p.id !== photo.id);
             update({ gallery, coverImageId: draft.coverImageId === photo.id ? gallery[0]?.id ?? null : draft.coverImageId });
-          }}>×</button>
+          }}><Icon type="close" /></button>
         </div>
       </article>)}</div>}
-      {draft.gallery.length < 10 && <Upload disabled={busy} onFile={file => upload('gallery', file)}>＋ Agregar {draft.gallery.length ? 'más fotografías' : 'fotografías'}<small>PNG o JPG. Máximo 10 MB por foto.</small></Upload>}
+      {draft.gallery.length < 10 && <Upload disabled={busy} onFile={file => upload('gallery', file)}><Icon type="plus" /> Agregar {draft.gallery.length ? 'más fotografías' : 'fotografías'}<small>PNG o JPG. Máximo 10 MB por foto.</small></Upload>}
     </fieldset>
   </>;
 }
@@ -57,7 +58,7 @@ export function OfferingFields({ draft, media, busy, upload, update, editDescrip
     {rows.map((row, i) => <fieldset className="edit-box" key={i}><legend>Destacado {i + 1}</legend>
       {row.imagePath && <div className="media-row">{media[row.imagePath] && <img src={media[row.imagePath]} alt="" />}
         <button type="button" className="text-button" disabled={busy} onClick={() => change(i, { imagePath: '' })}>Quitar imagen</button></div>}
-      <Upload disabled={busy} onFile={file => upload('offering', file, i)}>{row.imagePath ? 'Cambiar imagen' : '＋ Agregar imagen'}</Upload>
+      <Upload disabled={busy} onFile={file => upload('offering', file, i)}>{row.imagePath ? 'Cambiar imagen' : <><Icon type="plus" /> Agregar imagen</>}</Upload>
       {draft.gallery.length > 0 && <label className="field">O elige una foto de la galería<select value={draft.gallery.some(p => p.path === row.imagePath) ? row.imagePath : ''}
         onChange={e => change(i, { imagePath: e.target.value })} disabled={busy}>
         <option value="">Seleccionar foto</option>{draft.gallery.map((photo, n) => <option key={photo.id} value={photo.path}>Foto {n + 1}</option>)}</select></label>}
