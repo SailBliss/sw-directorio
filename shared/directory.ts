@@ -1,5 +1,5 @@
-import { normalize } from './model.ts';
-import type { Brand } from './model.ts';
+import { normalize } from '../supabase/functions/_shared/model.ts';
+import type { Brand } from '../supabase/functions/_shared/model.ts';
 export const orders = {
   discover: 'Descubrir marcas', recent: 'Añadidas recientemente', name_asc: 'Nombre: A - Z',
   name_desc: 'Nombre: Z - A', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor',
@@ -30,7 +30,7 @@ export function filterBrands(brands: Brand[], q: string, filters: Filters) {
         (!filters.ciudad.length || filters.ciudad.includes(location.cityId)) &&
         (!filters.zona.length || filters.zona.includes(location.cityId + '.' + location.zoneId)))) &&
       (!filters.modalidad.length || filters.modalidad.some(modality =>
-        modality === 'home_service' ? brand.usefulInfo.some(info => info.type === 'home_service' && info.value === true)
+        (modality === 'home_service' || modality === 'delivery') ? brand.usefulInfo.some(info => info.type === modality && info.value === true)
           : modality === brand.modality || (brand.modality === 'both' && ['physical', 'virtual'].includes(modality))));
   });
 }

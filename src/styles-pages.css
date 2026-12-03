@@ -1,6 +1,6 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.home-hero { min-height: 626px; padding-block: 130px 80px; text-align: center; }
-.home-hero h1 { font-weight: 300; font-size: clamp(48px, 13vw, 76px); line-height: .99; margin-bottom: 24px; }
+.home-hero { min-height: 626px; padding-block: 164px 80px; text-align: center; }
+.home-hero h1 { font-weight: 300; font-size: clamp(48px, 15vw, 76px); line-height: .99; margin-bottom: 24px; }
 .home-hero .search { max-width: 550px; margin-inline: auto; }
 .home-hero .category-strip { margin-top: 8px; }
 .featured, .projects { padding-block: 24px; }
@@ -19,11 +19,13 @@
 .surprise h2 { font-size: 32px; }
 .surprise p { margin-block: 8px 16px; color: #f2dde1; }
 .surprise .button { width: auto; }
+.december-gallery { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; margin-block: 16px; }
+.december-gallery a:first-child { grid-row: span 2; }
+.december-gallery img { width: 100%; height: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: 8px; }
 .profile-page { max-width: 680px; }
-.profile-intro { min-height: 416px; padding: 100px 12px 72px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.profile-intro h1 { font-size: clamp(50px, 15vw, 72px); font-weight: 300; line-height: .98; margin-block: 20px 10px; overflow-wrap: anywhere; }
+.profile-intro { min-height: 360px; padding: 48px 12px 72px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.profile-intro h1 { font-size: clamp(46px, 17vw, 76px); font-weight: 300; line-height: .98; margin-block: 20px 10px; overflow-wrap: anywhere; }
 .profile-intro p, .profile-intro small { color: var(--muted); }
-.profile-logo { width: 48px; max-height: 48px; object-fit: contain; border-radius: 8px; margin-bottom: 10px; }
 .profile-gallery { position: relative; }
 .profile-gallery img { aspect-ratio: 350 / 485; width: 100%; object-fit: cover; border-radius: 8px; }
 .profile-gallery button { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(0 0 0 / .28); color: #fff; border: 0; min-width: 44px; min-height: 44px; font-size: 30px; }
@@ -73,7 +75,7 @@
 .plan-card li::before { content: '✓'; color: var(--wine); }
 .plan-card .button { justify-content: space-between; border-color: var(--wine); color: var(--wine); }
 .public-plans .video-plan { background: var(--wine); color: white; }
-.public-plans .video-plan :is(strong,del,small,li::before) { color: white; }
+.public-plans .video-plan :is(strong,del,small), .public-plans .video-plan li::before { color: white; }
 .public-plans .video-plan .button { background: var(--paper); }
 .plan-note { text-align: center; margin-top: 14px; font-size: 14px; }
 .plan-example { margin-top: 12px; padding: 12px; border: 1px solid var(--light-line); border-radius: 8px; }
@@ -87,7 +89,7 @@
 .faq details p { padding-bottom: 12px; }
 .plan-selection:has(.business-cta) { padding: 0; }
 .plan-contact { display: block; text-align: center; margin-top: 12px; }
-.missing { min-height: calc(100dvh - 64px); max-width: 430px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding-block: 40px; }
+.missing { min-height: calc(100dvh - 64px); max-width: 430px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding-block: 24px 112px; }
 .missing strong { font-size: 78px; font-style: italic; line-height: 1; color: var(--wine); margin-bottom: 22px; }
 .missing h1 { font-size: 26px; }
 .missing p { color: var(--muted); margin-block: 6px 28px; }

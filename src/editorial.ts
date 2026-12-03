@@ -1,4 +1,4 @@
-import { webUrl } from '../shared/model';
+import { webUrl } from '../supabase/functions/_shared/model';
 
 export const editorial: { featured: string; december: string[]; planExample: string } = {
   featured: '', december: [], planExample: '',

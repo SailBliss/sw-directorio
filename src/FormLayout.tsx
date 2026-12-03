@@ -4,13 +4,13 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Header, Logo } from './layout';
 
 export function FormLayout({ step, total, back, children }: { step: number; total: number; back: () => void; children: ReactNode }) {
-  useEffect(() => window.scrollTo(0, 0), [step]);
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
   return <div className="form-shell"><div className="form-top"><Header back={back} />
     <div className="progress form-width" aria-label={'Paso ' + step + ' de ' + total} role="progressbar" aria-valuemin={0} aria-valuenow={step} aria-valuemax={total}>
       {Array.from({ length: total }, (_, i) => <span key={i} className={i < step ? 'done' : ''} />)}
     </div></div><main className="form-width form-page">{children}</main></div>;
 }
-export function FormHeading({ title, children }: { title: string; children?: ReactNode }) {
+export function FormHeading({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return <div className="form-heading"><h1>{title}</h1>{children && <p>{children}</p>}</div>;
 }
 export function FormError({ error }: { error: string }) {

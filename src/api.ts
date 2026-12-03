@@ -1,8 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
-import type { Brand, DraftSession } from '../shared/model';
+import type { Brand, DraftSession } from '../supabase/functions/_shared/model';
 const url = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const supabase = url && key ? createClient(url, key) : null;
+export const supabaseConfig = url && key ? { url, key } : null;
 export const apiReady = Boolean(url && key);
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
-import { cities, zones } from '../shared/catalog';
+import { cities, zones } from '../supabase/functions/_shared/catalog';
 import { filterBrands, getFilters, groups, orders, setFilters, sortBrands } from '../shared/directory';
 import type { Filters, Group } from '../shared/directory';
-import { categoriesOf } from '../shared/model';
-import type { Brand } from '../shared/model';
+import { categoriesOf } from '../supabase/functions/_shared/model';
+import type { Brand } from '../supabase/functions/_shared/model';
 import { BrandCard, BusinessCTA, CategoryStrip, DataNotice, Footer, Header, Icon, Overlay, Search } from './layout';
 
 export type Catalog = { brands: Brand[]; loading: boolean; error: string; retry: () => void };
@@ -24,7 +24,7 @@ export function Directory({ catalog }: { catalog: Catalog }) {
   const [overlay, setOverlay] = useState<'filters' | 'order' | null>(null);
   const [draft, setDraft] = useState<Filters>(() => getFilters(params));
   const q = params.get('q') ?? '';
-  const searching = params.has('buscar') || Boolean(q && params.get('buscar') !== '0');
+  const searching = params.get('buscar') === '1' || Boolean(q && params.get('buscar') !== '0');
   const order = params.get('orden') ?? 'discover';
   const active = getFilters(params);
   const categories = categoriesOf(catalog.brands);
@@ -34,7 +34,7 @@ export function Directory({ catalog }: { catalog: Catalog }) {
     zona: Object.entries(zones).flatMap(([city, entries]) => Object.entries(entries)
       .filter(([zone]) => catalog.brands.some(b => b.locations.some(l => l.cityId === city && l.zoneId === zone)))
       .map(([zone, label]) => ({ id: city + '.' + zone, label }))),
-    modalidad: [{ id: 'physical', label: 'Lugar físico' }, { id: 'virtual', label: 'Online' }, { id: 'home_service', label: 'Atención a domicilio' }],
+    modalidad: [{ id: 'physical', label: 'Lugar físico' }, { id: 'virtual', label: 'Online' }, { id: 'home_service', label: 'Atención a domicilio' }, { id: 'delivery', label: 'Domicilios' }],
   };
   const selected = groups.flatMap(group => active[group].map(id => ({ group, id, label: options[group].find(x => x.id === id)?.label ?? id })));
   const results = sortBrands(filterBrands(catalog.brands, q, active), order, seed);
@@ -61,14 +61,14 @@ export function Directory({ catalog }: { catalog: Catalog }) {
     <CategoryStrip categories={categories} active={active.categoria} onToggle={id => toggle('categoria', id)} />
     <main className="container directory">
       {q && <h1>{q}</h1>}
-      <div className="directory-tools"><button onClick={() => { setDraft(active); setOverlay('filters'); }}><span aria-hidden="true">☷</span> {selected.length ? 'Filtros (' + selected.length + ')' : 'Filtrar'}</button>
-        <button onClick={() => setOverlay('order')}>Ordenar por <span aria-hidden="true">⌄</span></button></div>
+      <div className="directory-tools"><button onClick={event => { event.currentTarget.focus(); setDraft(active); setOverlay('filters'); }}><Icon type="filter" /> {selected.length ? 'Filtros (' + selected.length + ')' : 'Filtrar'}</button>
+        <button onClick={event => { event.currentTarget.focus(); setOverlay('order'); }}>Ordenar por <span className="down-chevron"><Icon type="chevron" /></span></button></div>
       {selected.length > 0 && <div className="chips">{selected.map(({ group, id, label }) =>
         <button key={group + id} aria-label={'Quitar ' + label} onClick={() => toggle(group, id)}>{label} <span aria-hidden="true">×</span></button>)}</div>}
       <DataNotice {...catalog} />
       {!catalog.loading && !catalog.error && (results.length ? <div className="cards">{results.map(brand => <BrandCard brand={brand} key={brand.slug} />)}</div> :
         <section className="empty-list">
-          <span className="empty-icon" aria-hidden="true">⌕</span>
+          <span className="empty-icon" aria-hidden="true">×</span>
           <h2>{catalog.brands.length ? 'Esta vez no encontramos lo que buscabas.' : 'Todavía no hay marcas publicadas.'}</h2>
           <p>{selected.length ? 'Prueba con otras palabras o elimina algunos filtros.' : catalog.brands.length ? 'Prueba con otras palabras o explora nuestras categorías.' : 'Vuelve pronto para descubrir nuevos proyectos.'}</p>
           {selected.length > 0 && <button className="button" onClick={reset}>Eliminar filtros</button>}
@@ -83,7 +83,7 @@ export function Directory({ catalog }: { catalog: Catalog }) {
         {([{ title: 'Categorías', keys: ['categoria'] }, { title: 'Ubicación', keys: ['ciudad', 'zona'] },
           { title: 'Modalidad', keys: ['modalidad'] }] as { title: string; keys: Group[] }[]).map(({ title, keys }) =>
           <details open key={title}><summary>{title}</summary>{keys.flatMap(group => options[group]
-            .filter(option => group !== 'zona' || !draft.ciudad.length || draft.ciudad.includes(option.id.split('.')[0]))
+            .filter(option => group !== 'zona' || !draft.ciudad.length || draft.ciudad.includes(option.id.split('.')[0]) || draft.zona.includes(option.id))
             .map(option => <label key={group + option.id}><input type="checkbox" checked={draft[group].includes(option.id)}
               onChange={() => setDraft(current => ({ ...current, [group]: toggled(current[group], option.id) }))} />{option.label}</label>))}</details>)}
       </div>

@@ -1,0 +1,11 @@
+.revision { min-height: 70vh; padding-block: 24px; }
+.revision-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.review-login { max-width: 420px; }
+.revision-columns { display: grid; gap: 16px; margin-top: 16px; }
+.revision .chips button[aria-pressed=true], .revision-list button[aria-pressed=true] { border-color: var(--wine); background: var(--pink); }
+.revision-list { display: grid; align-content: start; gap: 6px; }
+.revision-list button { text-align: start; display: grid; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.revision-card { min-width: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
+.revision-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.revision-actions .button { flex: 1 1 160px; }
+@media(min-width:768px) { .revision-columns { grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); } }

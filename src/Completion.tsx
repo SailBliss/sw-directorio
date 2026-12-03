@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { draftPatch, draftSteps } from '../shared/validation';
-import { money, plans } from '../shared/model';
-import type { Draft, DraftSession } from '../shared/model';
+import { draftPatch, draftSteps } from '../supabase/functions/_shared/validation';
+import { money, plans } from '../supabase/functions/_shared/model';
+import type { Draft, DraftSession } from '../supabase/functions/_shared/model';
 import { api, ApiError, getDraft } from './api';
 import { BrandProfileContent } from './BrandProfile';
 import { BrandFields, ContactFields, StoryFields } from './BrandDetailsFields';
@@ -53,6 +53,13 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
   const lock = useRef(false);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      getDraft(token).then(fresh => setSession(current => current.revision === fresh.revision
+        ? { ...current, media: fresh.media, payment: fresh.payment } : current), () => {});
+    }, 8 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [token]);
   const update = (patch: Partial<Draft>) => setDraft(previous => ({ ...previous, ...patch }));
   function go(next: number, show = false) {
     setStep(next); showPreview(show); setError(''); window.scrollTo(0, 0);
@@ -85,7 +92,8 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
       const patch = draftPatch(stage, current, session.draft, session.categories);
       try {
         const saved = await api<DraftSession>('save', { ...credentials(), step: stage, fields: patch });
-        setSession(saved); setDraft(saved.draft);
+        setSession(saved);
+        setDraft(current => ({ ...current, ...Object.fromEntries(Object.keys(patch).map(key => [key, saved.draft[key as keyof Draft]])) }));
       } catch (err) {
         if (err instanceof ApiError && err.status === 409) await reconcile(patch);
         throw err;
@@ -99,12 +107,28 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
       const data = new FormData();
       const image = await preparePhoto(file, kind);
       data.set('file', image); data.set('kind', kind);
+      data.set('uploadKey', crypto.randomUUID());
       data.set('token', token); data.set('revision', session.revision);
       if (index !== undefined) data.set('index', String(index));
       if (kind === 'gallery') data.set('gallery', JSON.stringify(draft.gallery.map(p => p.id)));
       if (kind === 'gallery') data.set('cover', draft.coverImageId ?? '');
       if (kind === 'offering') data.set('name', draft.offerings[index!]?.name ?? '');
-      const saved = await api<DraftSession>('upload', data);
+      let saved: DraftSession;
+      try {
+        saved = await api<DraftSession>('upload', data).catch(error => {
+          if (error instanceof TypeError) return api<DraftSession>('upload', data);
+          throw error;
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          const fresh = await getDraft(token);
+          setSession(fresh);
+          const { gallery, coverImageId, logoPath, offerings } = fresh.draft;
+          update({ gallery, coverImageId, logoPath, offerings: offerings.map((item, i) =>
+            ({ ...item, name: draft.offerings[i]?.name ?? item.name })) });
+        }
+        throw error;
+      }
       setSession(saved);
       if (kind === 'gallery') update({ gallery: saved.draft.gallery, coverImageId: saved.draft.coverImageId });
       if (kind === 'logo') update({ logoPath: saved.draft.logoPath });
@@ -144,10 +168,10 @@ function CompletionWizard({ token, initial }: { token: string; initial: DraftSes
       {preview && <><FormHeading title="Así se verá tu marca.">Revisa tu ficha antes de continuar al pago.</FormHeading>
         <div className="preview-edit">{editLabels.map((label, i) => <button type="button" className="text-button" key={label}
           onClick={() => { setEditing(true); go(i); }}>Editar {label.toLowerCase()}</button>)}</div>
-        <div className="preview-frame"><BrandProfileContent brand={draft} media={session.media} preview /></div></>}
+        <div className="preview-frame"><BrandProfileContent brand={session.draft} media={session.media} preview /></div></>}
       {step === 6 && <>
         <div className="payment-heading"><h1>Último paso.</h1><p>Confirma tu plan y realiza el pago</p></div>
-        <div className="pay-plan"><small>PLAN SELECCIONADO</small><h2>{plans[draft.plan].name}</h2><p>3 meses</p></div>
+        <div className="pay-plan"><small>PLAN SELECCIONADO</small><h2>{plans[session.draft.plan].name}</h2><p>3 meses</p></div>
         <div className="pay-amount"><small>VALOR A PAGAR</small><strong>{money(session.amountCop)}</strong><p>/ 3 meses</p></div>
         {session.payment ? <>
           <div className="pay-key"><p>Titular: {session.payment.holder}<br />Llave de la transferencia<br /><strong>{session.payment.key}</strong></p>

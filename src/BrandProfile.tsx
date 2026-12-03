@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { cities, hourModes, usefulLabels, zones } from '../shared/catalog';
-import { contactHref, days } from '../shared/model';
-import type { Brand, BrandContent, UsefulInfo } from '../shared/model';
+import { cities, hourModes, usefulLabels, zones } from '../supabase/functions/_shared/catalog';
+import { contactHref, days } from '../supabase/functions/_shared/model';
+import type { Brand, BrandContent, UsefulInfo } from '../supabase/functions/_shared/model';
 import { ApiError, getBrand } from './api';
 import type { Catalog } from './Directory';
 import { DataNotice, Footer, Header, Icon } from './layout';
@@ -24,17 +24,17 @@ export function BrandProfileContent({ brand, media, video, preview = false }: {
   const [embed, setEmbed] = useState(false);
   const gallery = [...brand.gallery].sort((a, b) => Number(b.id === brand.coverImageId) - Number(a.id === brand.coverImageId));
   const image = gallery[current];
+  const source = (image && media[image.path]) || (brand.logoPath && media[brand.logoPath]);
   return <article className={'brand-profile' + (preview ? ' profile-preview' : '')}>
     <div className="profile-intro">
-      {brand.logoPath && media[brand.logoPath] && <img className="profile-logo" src={media[brand.logoPath]} alt="" />}
       <small>conoce a</small><h1>{brand.name}</h1>
       <p>{[...brand.categories.map(c => c.label), brand.priceRange && '$'.repeat(brand.priceRange)].filter(Boolean).join(' • ')}</p>
     </div>
-    {image && media[image.path] && <div className="profile-gallery">
-      <img src={media[image.path]} alt={brand.name + ' · Foto ' + (current + 1)} />
+    {source && <div className="profile-gallery">
+      <img src={source} alt={image ? brand.name + ' · Foto ' + (current + 1) : 'Logo de ' + brand.name} />
       {gallery.length > 1 && <>
-        <button aria-label="Foto anterior" onClick={() => setCurrent((current + gallery.length - 1) % gallery.length)}>‹</button>
-        <button aria-label="Foto siguiente" onClick={() => setCurrent((current + 1) % gallery.length)}>›</button>
+        <button type="button" aria-label="Foto anterior" onClick={() => setCurrent((current + gallery.length - 1) % gallery.length)}>‹</button>
+        <button type="button" aria-label="Foto siguiente" onClick={() => setCurrent((current + 1) % gallery.length)}>›</button>
         <span aria-live="polite">{current + 1}/{gallery.length}</span>
       </>}
     </div>}
@@ -86,10 +86,12 @@ export function BrandPage({ catalog }: { catalog: Catalog }) {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    getBrand(slug).then(brand => { if (active) setState({ slug, brand }); }).catch(error => {
+    const read = () => getBrand(slug).then(brand => { if (active) setState({ slug, brand }); }).catch(error => {
       if (active) setState({ slug, missing: error instanceof ApiError && error.status === 404, error: error.message });
     });
-    return () => { active = false; };
+    void read();
+    const timer = window.setInterval(read, 8 * 60_000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [slug, retry]);
   const visible = state?.slug === slug ? state : undefined;
   if (visible?.missing) return <NotFound brands={catalog.brands} />;

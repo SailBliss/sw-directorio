@@ -5,9 +5,9 @@ import '@fontsource-variable/newsreader';
 import '@fontsource-variable/newsreader/wght-italic.css';
 import { App } from './App';
 import './styles.css';
-
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>);
-
 import './styles-public.css';
 import './styles-pages.css';
 import './styles-forms.css';
+import './styles-review.css';
+
+createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>);

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { amount, benefits, money, planCodes, plans, videoBenefits } from '../shared/model';
-import type { Plan } from '../shared/model';
+import { amount, benefits, money, planCodes, plans, videoBenefits } from '../supabase/functions/_shared/model';
+import type { Plan } from '../supabase/functions/_shared/model';
 
 export function MemberChoice({ member, onChange }: { member: boolean; onChange: (member: boolean) => void }) {
   return <div className="member-choice"><div><strong>¿Haces parte de SW Mujeres?</strong><p>Los planes tienen un precio especial para miembros del grupo.</p></div>

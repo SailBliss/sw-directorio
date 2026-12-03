@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { cities, hourModes, usefulFlags, usefulLabels, zones } from '../shared/catalog';
-import { contactLabels, days, modalities } from '../shared/model';
-import type { BusinessHours, Category, Contact, Draft, Location, LocationProposal, UsefulInfo } from '../shared/model';
+import { cities, hourModes, usefulFlags, usefulLabels, zones } from '../supabase/functions/_shared/catalog';
+import { contactLabels, days, modalities } from '../supabase/functions/_shared/model';
+import type { BusinessHours, Category, Contact, Draft, Location, LocationProposal, UsefulInfo } from '../supabase/functions/_shared/model';
 import { Overlay } from './layout';
 import { FormHeading } from './FormLayout';
 

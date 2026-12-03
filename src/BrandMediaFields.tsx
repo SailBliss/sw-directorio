@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Draft, Offering } from '../shared/model';
+import type { Draft, Offering } from '../supabase/functions/_shared/model';
 import { FormHeading } from './FormLayout';
 export type UploadKind = 'logo' | 'gallery' | 'offering' | 'receipt';
 const acceptImages = 'image/png,image/jpeg';

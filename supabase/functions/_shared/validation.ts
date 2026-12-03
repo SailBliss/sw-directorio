@@ -23,7 +23,7 @@ export function array(value: unknown, max: number) {
 export function unique(values: string[], label: string) {
   requireValue(new Set(values).size === values.length, 'Evita repetir ' + label + '.');
 }
-export function uuid(value: unknown) {
+export function uuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 export function website(value: unknown, label: string) {

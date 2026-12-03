@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { isPlan } from '../shared/model';
-import type { Plan } from '../shared/model';
-import { application, uuid } from '../shared/validation';
+import { isPlan } from '../supabase/functions/_shared/model';
+import type { Plan } from '../supabase/functions/_shared/model';
+import { application, uuid } from '../supabase/functions/_shared/validation';
 import { api, apiReady } from './api';
 import { links } from './editorial';
 import { FormError, FormHeading, FormLayout } from './FormLayout';
@@ -102,7 +102,7 @@ export function Application() {
       <PlanSelector member={member} selected={plan} onChange={setPlan} />
       <p className="form-note">ⓘ El pago se realiza únicamente después de la aprobación de tu postulación por parte de SW.</p>
     </> : <>
-      <FormHeading title="Cuéntanos sobre tu marca.">Solo necesitamos algunos datos<br />para conocerla.</FormHeading>
+      <FormHeading title={<>Cuéntanos<br />sobre tu marca.</>}>Solo necesitamos algunos datos<br />para conocerla.</FormHeading>
       <label className="field">Nombre completo <span>*</span><input required autoComplete="name" placeholder="Nombre y apellido" maxLength={120} value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} /></label>
       <label className="field">Nombre de la marca <span>*</span><input required placeholder="¿Cómo se llama tu marca?" maxLength={120} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
       <label className="field">WhatsApp <span>*</span><input required type="tel" autoComplete="tel" placeholder="+57 300 123 4567" maxLength={30} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>

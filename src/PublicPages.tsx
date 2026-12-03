@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { categoriesOf, coverOf, emptyContent } from '../shared/model';
-import type { Brand } from '../shared/model';
+import { categoriesOf, coverOf, emptyContent } from '../supabase/functions/_shared/model';
+import type { Brand } from '../supabase/functions/_shared/model';
 import { BrandProfileContent } from './BrandProfile';
 import type { Catalog } from './Directory';
+import { getBrand } from './api';
 import { editorial, intentions, links } from './editorial';
 import { BrandCard, BusinessCTA, CategoryStrip, DataNotice, Footer, Header, Search, surprisePath } from './layout';
 import { MemberChoice, PlanSelector } from './PlanSelector';
@@ -39,7 +40,13 @@ export function Home({ catalog }: { catalog: Catalog }) {
         <button className="button light" onClick={() => navigate(surprisePath(catalog.brands))}>⤨ Explorar el directorio →</button>
       </div></section>
       {december.length > 0 && <section className="container projects"><p className="eyebrow">La edición de diciembre</p><h2>Regala bonito. Regala local.</h2>
-        {december.map(brand => <BrandCard brand={brand} key={brand.slug} />)}</section>}
+        <div className="december-gallery">{december.slice(0, 3).map(brand => {
+          const path = coverOf(brand);
+          return path && brand.media[path] ? <Link key={brand.slug} to={'/directorio/' + brand.slug}>
+            <img src={brand.media[path]} alt={brand.name} loading="lazy" /></Link> : null;
+        })}</div>
+        <p>Una selección de pequeños grandes detalles para estas fiestas.</p>
+        <Link to="/directorio">Descubre el directorio →</Link></section>}
       <BusinessCTA />
     </main><Footer />
   </>;
@@ -53,7 +60,13 @@ const faq = [
 ];
 export function PlansPage({ catalog }: { catalog: Catalog }) {
   const [member, setMember] = useState(false);
-  const example = catalog.brands.find(b => b.slug === editorial.planExample);
+  const [example, setExample] = useState<Brand>();
+  useEffect(() => {
+    if (!editorial.planExample) return;
+    let active = true;
+    getBrand(editorial.planExample).then(brand => { if (active) setExample(brand); }, () => {});
+    return () => { active = false; };
+  }, []);
   return <>
     <div className="inverse plan-header"><Header inverse brands={catalog.brands} />
       <div className="container"><p className="eyebrow">Haz parte de SW</p><h1>Haces cosas increíbles.<br />Que más personas<br />las descubran.</h1>
@@ -80,10 +93,7 @@ export function PlansPage({ catalog }: { catalog: Catalog }) {
           <li key={title}><span aria-hidden="true">0{i + 1}</span><p><strong>{title}</strong><br />{description}</p></li>)}</ol></section>
       <section className="container faq"><h2>Lo que quizás te preguntas.</h2>
         {faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</section>
-      <section className="plan-selection"><div className="container business-cta"><h2>Tu marca también<br />merece ser<br /><em>descubierta.</em></h2>
-        <p>Conecta con personas que buscan lo que tú haces.<br />Haz parte de una comunidad que cree en el talento local.</p>
-        <a className="button compact" href="#planes">Elegir mi plan ↑</a>
-        {links.whatsapp && <a className="text-button plan-contact" href={links.whatsapp} target="_blank" rel="noreferrer">¿Tienes dudas? Hablemos.</a>}</div></section>
+      <div className="plan-selection"><BusinessCTA planComparison /></div>
     </main><Footer />
   </>;
 }
