@@ -1,3 +1,4 @@
+import { PrivacyPolicy } from './PrivacyPolicy';
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { Link, useNavigate } from 'react-router-dom';
@@ -109,6 +110,6 @@ export function LegalPage({ privacy }: { privacy?: boolean }) {
   const title = privacy ? 'Privacidad' : 'Términos y condiciones';
   const url = privacy ? links.privacy : links.terms;
   return <><Header /><main className="container legal-page"><h1>{title}</h1>
-    {url ? <a className="button outline" href={url} rel="noreferrer" target="_blank">Consultar documento oficial</a>
+    {privacy ? <PrivacyPolicy /> : url ? <a className="button outline" href={url} rel="noreferrer" target="_blank">Consultar documento oficial</a>
       : <p>SW aún no ha publicado este documento.</p>}</main><Footer /></>;
 }
